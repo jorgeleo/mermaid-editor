@@ -1,0 +1,115 @@
+/* Mermaid Editor — base layout. Plain CSS, no build step. */
+
+:root {
+  --border: #d0d4da;
+  --panel-bg: #f7f8fa;
+  --accent: #0969da;
+  --error-bg: #ffebe9;
+  --error-border: #ff818266;
+  --error-text: #cf222e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #24292f;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: 220px 1fr 240px;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "tabs tabs tabs"
+    "palette main properties"
+    "palette main library";
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+}
+
+.tabs {
+  grid-area: tabs;
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+.tab {
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: 6px 16px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  font-size: 14px;
+}
+
+.tab.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tab-panel {
+  grid-area: main;
+  display: flex;
+  min-height: 0;
+}
+
+.tab-panel.hidden { display: none; }
+
+.canvas-host,
+.text-host {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  overflow: auto;
+  min-height: 200px;
+}
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  min-height: 200px;
+  overflow: auto;
+}
+
+.panel.palette { grid-area: palette; }
+.panel.properties { grid-area: properties; }
+.panel.library { grid-area: library; }
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #57606a;
+}
+
+.hidden { display: none !important; }
+
+.error-notice {
+  grid-column: 1 / -1;
+  background: var(--error-bg);
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.error-banner {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-bottom: 1px solid var(--error-border);
+  padding: 6px 12px;
+  font-size: 13px;
+  width: 100%;
+}

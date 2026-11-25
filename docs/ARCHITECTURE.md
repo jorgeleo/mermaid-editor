@@ -1,0 +1,57 @@
+# Architecture
+
+## Status
+
+Proposed. The repository has no implementation yet; this document describes the intended design of the first version. Decisions marked *Proposed* need confirmation.
+
+## System overview
+
+A single-page browser application in plain JavaScript: no framework, no build step, no backend. The external dependencies are mermaid 12.3.0 and CodeMirror 5.65.21, both loaded from pinned CDN versions (vendoring into the repo is the fallback — [ADR-0002](decisions/ADR-0002-text-editor-library.md), Accepted). Development uses dev-only test tooling that is never shipped ([ADR-0003](decisions/ADR-0003-dev-only-test-tooling.md)). Diagram state lives in the page: the currently open diagram is autosaved as a draft, and users save named diagrams into a local library (localStorage). The app deploys as static files; the hosting target is not yet chosen.
+
+## Components and boundaries
+
+| Component | Responsibility | Depends on |
+|---|---|---|
+| Document model | Single in-page source of truth: the mermaid source text, the active diagram type, and the persistence payload version. Owns all text mutations. | — |
+| Mermaid integration | Validates text (`mermaid.parse`) and renders valid text to SVG (`mermaid.render`). The only place the mermaid library is touched. | Document model |
+| Text view | Displays and edits the mermaid source; surfaces parse errors as a banner; sends edits to the model. | Document model |
+| Canvas view | Renders the current diagram (mermaid SVG) beneath an interaction overlay: element selection, dropping, connecting, removing (no repositioning in v1). | Mermaid integration, document model |
+| Palette | Shows the elements allowed for the active diagram type; provides drag sources. | Document model (diagram type) |
+| Properties panel | Edits selected element properties and diagram properties (including diagram type). | Document model |
+| Persistence | Manages the localStorage library of named diagrams and the autosaved draft of the open diagram; versioned payload shape. | Document model |
+| Type adapters | One module per diagram type: maps the parsed/rendered diagram to canvas elements, and applies canvas operations by producing valid mermaid text. | Document model, mermaid integration |
+
+## Data flow and contracts
+
+Two symmetric loops, both routed through the document model:
+
+- **Canvas → text:** a canvas operation (drop, connect, edit, remove, change type — no repositioning in v1) → the type adapter for the active type applies it by regenerating/updating the mermaid text → the model updates the text → the text tab updates → the canvas re-renders from the new text.
+- **Text → canvas:** a text edit → the model updates the text → mermaid validation → if invalid: error banner in the text tab, canvas keeps the last good diagram; if valid: the canvas re-renders and the overlay rebinds elements.
+
+Contracts:
+
+- The document model is the only owner of the mermaid text. Views read it and send it operations; views never serialize or mutate text directly.
+- No view renders a diagram from its own state — the canvas always renders the model's current text through the mermaid integration. One rendering path keeps the two tabs consistent by construction.
+- Persistence stores the model payload (mermaid text + type + version) as the autosave draft, plus the named library of such payloads — never a second representation of the diagram.
+
+## Cross-cutting decisions
+
+- **Security and trust boundaries:** no server and no network use beyond loading the two external libraries (mermaid, text editor); the trust boundary is the CDN-served libraries (supply chain) — vendoring is the mitigation. No telemetry or analytics of any kind.
+- **Reliability and failure handling:** invalid text never blanks the canvas (last good diagram persists); localStorage quota/availability failures degrade to in-memory-only with a warning.
+- **Performance and scale:** full re-render per change is the baseline design; no performance target for large diagrams yet (open).
+- **Compatibility and migration:** no server-side data, so no migrations; the localStorage payload carries a version number for forward compatibility.
+
+## Decision records
+
+- [ADR-0001: Mermaid text is the canonical representation of the diagram](decisions/ADR-0001-mermaid-text-is-canonical.md) — Accepted
+- [ADR-0002: The text tab uses an editor library](decisions/ADR-0002-text-editor-library.md) — Accepted (CodeMirror 5.65.21)
+- [ADR-0003: Dev-only test tooling](decisions/ADR-0003-dev-only-test-tooling.md) — Accepted
+- The template for further decisions is in [decisions/ADR-TEMPLATE.md](decisions/ADR-TEMPLATE.md).
+
+## Open architecture questions
+
+- **Structured access to parsed diagrams:** mermaid exposes no stable public AST. Resolved for the 6 Part 1 types: hand-rolled line-oriented parsers that pass unrecognized lines through unchanged (see the [Baseline Editor plan](features/baseline-editor.plan.md)). Still open for the 26 deferred types (hand-rolled parser, introspection of mermaid internals, or a hybrid — decide per type when their feature is planned).
+- **Node positions and layout:** mermaid computes node positions itself, so a dragged node position generally has no equivalent in mermaid text. Decide what "move" means per type: a structural operation (e.g., reordering within a direction), a visual-only transform that never touches the text, or unsupported. The baseline (v1) ships without repositioning ([Baseline Editor](features/baseline-editor.md)); the decision remains for a later version.
+- **Per-type element model:** what a draggable "element" is differs widely (flowchart: nodes/edges; gantt: dated tasks; pie: labeled percentages). The 6 Part 1 types are defined in the [Baseline Editor plan](features/baseline-editor.plan.md); the 26 deferred types each need an explicit definition before their feature can be planned.
+- **Mermaid version pinning:** resolved — pinned at 12.3.0 (latest stable; v13 is alpha, ESM/bundler-only and incompatible with the no-build CDN approach). Keep the pin current within the v12 line; a major upgrade is a decision requiring its own review.
+- **Overlay geometry:** how the interaction overlay maps canvas elements onto rendered SVG positions (hit-testing, following re-layouts) is not yet defined.

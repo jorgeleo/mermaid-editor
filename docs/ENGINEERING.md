@@ -1,0 +1,52 @@
+# Engineering Guide
+
+## Stack and project layout
+
+- **Language:** plain JavaScript (vanilla, browser ES modules). No TypeScript, no JSX, no frameworks, no transpilation — syntax must run as written in evergreen browsers.
+- **Runtime dependencies:** mermaid 12.3.0 and CodeMirror 5.65.21 ([ADR-0002](decisions/ADR-0002-text-editor-library.md), Accepted), both loaded from pinned CDN versions (vendoring into the repo is the fallback). No npm packages in the app, no build step.
+- **Dev tooling (never shipped):** `package.json` with devDependencies only — vitest + happy-dom ([ADR-0003](decisions/ADR-0003-dev-only-test-tooling.md), Accepted). `npm install` / `npm test` are development-only steps; dev prerequisite: Node.js ≥ 20.
+- **Styling:** plain CSS.
+- **Layout (proposed — no code exists yet):**
+
+```
+index.html          Entry point: tabs (canvas / text), palette, properties panel
+src/main.js         Bootstrap: mermaid init, view wiring, persistence
+src/libs/           Shims for the external libraries (mermaid, CodeMirror) — the only import path to them
+src/model/          Document model (mermaid text, diagram type) + persistence
+src/views/          Canvas, text, palette, and properties-panel views
+src/adapters/       One module per diagram type (text ↔ canvas)
+vendor/             Optionally vendored copies of the libraries
+package.json        Dev only: vitest + happy-dom (ADR-0003) — never shipped
+vitest.config.js    Test configuration (happy-dom environment)
+src/**/*.test.js    Unit tests (colocated with the code)
+```
+
+## Coding and design rules
+
+- The document model is the only owner of the mermaid text; views read it and send it operations — views must never serialize or mutate text directly.
+- Per-diagram-type behavior belongs in type adapters; no type-specific branching in general view code.
+- All diagram rendering goes through the mermaid integration module; no view builds diagram markup itself.
+- Any new runtime dependency (beyond mermaid and the text editor library), build tool, or framework requires an ADR first.
+- `src/` modules must import cleanly in Node under vitest/happy-dom: no top-level side effects that require the real browser, and external libraries are reached only through the `src/libs/*` shims (which tests mock).
+- The code must work by opening `index.html` — no "works in the build" exceptions.
+
+## Verification
+
+| Change area | Check | Command or procedure | Verified? |
+|---|---|---|---|
+| Whole app | Manual smoke: open the app, create a diagram via drag-and-drop, edit the text, refresh to confirm autosave | Open `index.html` (or any static server) in a modern browser | No — no implementation exists yet |
+| Text ↔ canvas sync | Bidirectional: canvas edits appear in the text tab; text edits re-render the canvas; invalid text shows the error banner and keeps the last good diagram | Manual browser check of both directions | No — no implementation exists yet |
+| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | No — infrastructure created by task 1 of the [Baseline Editor plan](features/baseline-editor.plan.md) |
+| Syntax / lint | None yet — a linter would be another dev-only tool; open | — | Open |
+
+## Security and privacy practices
+
+- No telemetry, analytics, or network calls beyond loading the two external libraries (mermaid, text editor).
+- Diagram content exists only in the page and in the user's own localStorage — never uploaded, never shared.
+- If the mermaid library is vendored, `vendor/` is deliberately committed and updated deliberately (supply-chain control).
+
+## Build, release, and operations
+
+- **Build:** none — the repo is the artifact; static files, as-is. Development: `npm install` (creates the gitignored `node_modules/`) and `npm test` (unit suite).
+- **Release:** publish the static files to the hosting target — *open: target not yet chosen (GitHub Pages vs. self-hosted vs. local-only)*. No CI exists yet.
+- **Operations / monitoring:** none — stateless static site; the only client state is user-controlled localStorage (versioned payload shape; handle read failures gracefully).

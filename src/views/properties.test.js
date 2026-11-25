@@ -1,0 +1,156 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { createPropertiesView } from "./properties.js";
+import { TYPES } from "../model/types.js";
+
+let host;
+
+beforeEach(() => {
+  host = document.createElement("div");
+  document.body.append(host);
+});
+
+function makeView(overrides = {}) {
+  return createPropertiesView({
+    host,
+    types: TYPES,
+    currentType: "flowchart",
+    confirm: vi.fn(() => true),
+    onTypeChange: vi.fn(),
+    onFieldChange: vi.fn(),
+    ...overrides,
+  });
+}
+
+// ── type selector ────────────────────────────────────────────────────────
+
+describe("properties: type selector", () => {
+  it("lists all 32 v12 types", () => {
+    makeView();
+    const select = host.querySelector('[data-role="type-selector"]');
+    expect(select).not.toBeNull();
+    expect([...select.options]).toHaveLength(32);
+  });
+
+  it("enables the 6 Part 1 types and disables the 26 deferred as coming soon", () => {
+    makeView();
+    const options = [...host.querySelectorAll('[data-role="type-selector"] option')];
+    const enabled = options.filter((o) => !o.disabled);
+    const disabled = options.filter((o) => o.disabled);
+    expect(enabled).toHaveLength(6);
+    expect(disabled).toHaveLength(26);
+    expect(disabled.every((o) => o.textContent.toLowerCase().includes("coming soon"))).toBe(true);
+  });
+
+  it("reflects the current diagram type", () => {
+    makeView({ currentType: "er" });
+    expect(host.querySelector('[data-role="type-selector"]').value).toBe("er");
+  });
+
+  it("asks for confirmation before switching and applies only when confirmed", () => {
+    const onTypeChange = vi.fn();
+    const confirm = vi.fn(() => false);
+    const view = makeView({ onTypeChange, confirm });
+    const select = host.querySelector('[data-role="type-selector"]');
+    select.value = "sequence";
+    select.dispatchEvent(new Event("change"));
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(onTypeChange).not.toHaveBeenCalled();
+    expect(select.value).toBe("flowchart"); // reverted
+
+    confirm.mockReturnValue(true);
+    select.value = "sequence";
+    select.dispatchEvent(new Event("change"));
+    expect(onTypeChange).toHaveBeenCalledWith("sequence");
+    expect(select.value).toBe("sequence");
+  });
+
+  it("does not confirm when the selected type is unchanged", () => {
+    const confirm = vi.fn();
+    makeView({ confirm });
+    const select = host.querySelector('[data-role="type-selector"]');
+    select.value = "flowchart"; // same as current
+    select.dispatchEvent(new Event("change"));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("re-selects the type after a successful switch (setDiagram)", () => {
+    makeView();
+    const select = host.querySelector('[data-role="type-selector"]');
+    select.value = "er";
+    select.dispatchEvent(new Event("change"));
+    expect(host.querySelector('[data-role="type-selector"]').value).toBe("er");
+  });
+});
+
+// ── element properties ───────────────────────────────────────────────────
+
+describe("properties: element fields", () => {
+  const schema = [
+    { key: "label", label: "Label", kind: "text" },
+    { key: "shape", label: "Shape", kind: "select", options: ["box", "diamond", "circle"] },
+  ];
+
+  it("shows a hint instead of fields when nothing is selected", () => {
+    makeView();
+    expect(host.querySelector('[data-role="props-hint"]')).not.toBeNull();
+    expect(host.querySelector('[data-role="props-fields"] input')).toBeNull();
+  });
+
+  it("renders one input per schema field for the selected element", () => {
+    const view = makeView();
+    view.setSelection({ id: "A", kind: "node" }, schema);
+    const fields = host.querySelector('[data-role="props-fields"]');
+    expect(fields.querySelectorAll("input")).toHaveLength(1);
+    expect(fields.querySelectorAll("select")).toHaveLength(1);
+    const textInput = fields.querySelector("input");
+    expect(textInput.getAttribute("data-key")).toBe("label");
+    const select = fields.querySelector("select");
+    expect([...select.options].map((o) => o.value)).toEqual(["box", "diamond", "circle"]);
+  });
+
+  it("reports field changes with the element id, key, and value", () => {
+    const onFieldChange = vi.fn();
+    const view = makeView({ onFieldChange });
+    view.setSelection({ id: "A", kind: "node" }, schema);
+    const input = host.querySelector('input[data-key="label"]');
+    input.value = "Renamed";
+    input.dispatchEvent(new Event("change"));
+    expect(onFieldChange).toHaveBeenCalledWith({ id: "A", key: "label", value: "Renamed" });
+  });
+
+  it("clears the fields when the selection is cleared", () => {
+    const view = makeView();
+    view.setSelection({ id: "A", kind: "node" }, schema);
+    expect(host.querySelector('[data-role="props-fields"] input')).not.toBeNull();
+    view.setSelection(null, null);
+    expect(host.querySelector('[data-role="props-fields"] input')).toBeNull();
+    expect(host.querySelector('[data-role="props-hint"]')).not.toBeNull();
+  });
+
+  it("shows the hint again when the selected element has no property schema", () => {
+    const view = makeView();
+    view.setSelection({ id: "A", kind: "node" }, []);
+    expect(host.querySelector('[data-role="props-fields"] input')).toBeNull();
+    expect(host.querySelector('[data-role="props-hint"]')).not.toBeNull();
+  });
+
+  it("renders a textarea for multi-line fields, joining array values with newlines", () => {
+    const onFieldChange = vi.fn();
+    const view = makeView({ onFieldChange });
+    view.setSelection(
+      { id: "P", kind: "class", members: ["+a: int", "+b: string"] },
+      [{ key: "members", label: "Members", kind: "textarea" }]
+    );
+    const textarea = host.querySelector('[data-role="props-fields"] textarea');
+    expect(textarea).not.toBeNull();
+    expect(textarea.getAttribute("data-key")).toBe("members");
+    expect(textarea.value).toBe("+a: int\n+b: string");
+    textarea.value = "+a: int\n+c: bool";
+    textarea.dispatchEvent(new Event("change"));
+    expect(onFieldChange).toHaveBeenCalledWith({
+      id: "P",
+      key: "members",
+      value: "+a: int\n+c: bool",
+    });
+  });
+});
