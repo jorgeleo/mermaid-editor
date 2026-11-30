@@ -651,7 +651,7 @@ function properties(element) {
     return [{ key: "text", label: "Text", kind: "text" }];
   }
   return [
-    { key: "label", label: "Label", kind: "text" },
+    { key: "label", label: "Text", kind: "text" },
     { key: "Link", label: "Link", kind: "text" },
   ];
 }

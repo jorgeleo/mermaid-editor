@@ -18,6 +18,7 @@ import {
   hasTrailingNewline,
   attachDiagramLinks,
   removeDiagramLink,
+  renameDiagramLink,
   setDiagramLink,
 } from "./line.js";
 
@@ -436,6 +437,36 @@ function apply(text, op) {
         });
       }
 
+      if (key === "id") {
+        const newId = String(value ?? "").trim();
+        const taken = allClassIds(next);
+        if (
+          !newId ||
+          !new RegExp("^" + NAME + "$").test(newId) ||
+          !taken.has(id) ||
+          (newId !== id && taken.has(newId))
+        ) {
+          break;
+        }
+        if (newId === id) break;
+        next = next.map((entry) => {
+          if (entry.kind === "class" && entry.id === id) {
+            return { ...entry, id: newId };
+          }
+          if (entry.kind === "relationship" && (entry.from === id || entry.to === id)) {
+            return {
+              ...entry,
+              from: entry.from === id ? newId : entry.from,
+              to: entry.to === id ? newId : entry.to,
+            };
+          }
+          return entry;
+        });
+        next = renameDiagramLink(next, id, newId);
+        changed = true;
+        break;
+      }
+
       const relTarget = splitRelationshipId(id);
       if (relTarget && (key === "label" || key === "arrow")) {
         next = next.map((entry) => {
@@ -480,6 +511,7 @@ function properties(element) {
     ];
   }
   return [
+    { key: "id", label: "Text", kind: "text" },
     { key: "members", label: "Members", kind: "rows", rowLabel: "Member" },
     { key: "Link", label: "Link", kind: "text" },
   ];

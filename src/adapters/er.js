@@ -37,6 +37,7 @@ import {
   hasTrailingNewline,
   attachDiagramLinks,
   removeDiagramLink,
+  renameDiagramLink,
   setDiagramLink,
 } from "./line.js";
 
@@ -463,6 +464,37 @@ function apply(text, op) {
         break;
       }
 
+      if (key === "id") {
+        const newId = String(value ?? "").trim();
+        const taken = allEntityIds(next);
+        if (
+          !newId ||
+          !new RegExp("^" + NAME + "$").test(newId) ||
+          RESERVED_ENTITY.test(newId) ||
+          !taken.has(id) ||
+          (newId !== id && taken.has(newId))
+        ) {
+          break;
+        }
+        if (newId === id) break;
+        next = next.map((entry) => {
+          if (entry.kind === "entity" && entry.id === id) {
+            return { ...entry, id: newId };
+          }
+          if (entry.kind === "relationship" && (entry.from === id || entry.to === id)) {
+            return {
+              ...entry,
+              from: entry.from === id ? newId : entry.from,
+              to: entry.to === id ? newId : entry.to,
+            };
+          }
+          return entry;
+        });
+        next = renameDiagramLink(next, id, newId);
+        changed = true;
+        break;
+      }
+
       if (key === "attributes") {
         const attributes = (Array.isArray(value) ? value : String(value ?? "").split("\n"))
           .map((line) => String(line))
@@ -585,6 +617,7 @@ function properties(element) {
     ];
   }
   return [
+    { key: "id", label: "Text", kind: "text" },
     {
       key: "attributes",
       label: "Attributes",

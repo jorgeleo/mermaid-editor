@@ -43,7 +43,7 @@ Main workflows:
 | Canvas | The visual editing surface: the rendered diagram plus the layer that makes elements selectable, movable, connectable, and removable. |
 | Palette | The set of elements (node kinds, edges, groups, …) that can be dragged in for the active diagram type. |
 | Element | A single object on the canvas (node, edge, actor, message, task, …) with editable properties. |
-| Diagram link | A node property containing the name of another diagram; stored as an editor-owned Mermaid comment so it remains in the canonical text. |
+| Diagram link | An optional node property containing the name of another diagram; a non-empty value is stored as an editor-owned Mermaid comment so it remains in the canonical text. |
 | Mermaid text | The mermaid source in the text tab — the canonical, portable representation of the diagram. |
 | Sync | Bidirectional live update: canvas edits regenerate the text; text edits re-render the canvas. |
 | Last good diagram | The most recently parsed successfully diagram; what the canvas shows while the text tab is invalid. |

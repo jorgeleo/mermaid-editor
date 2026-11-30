@@ -679,7 +679,7 @@ function properties(element) {
     ];
   }
   return [
-    { key: "label", label: "Label", kind: "text" },
+    { key: "label", label: "Text", kind: "text", value: element.label ?? element.id },
     {
       key: "shape",
       label: "Shape",

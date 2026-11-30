@@ -558,14 +558,14 @@ function properties(element) {
   if (!element) return [];
   if (element.kind === "section") {
     return [
-      { key: "id", label: "ID", kind: "text" },
+      { key: "id", label: "Text", kind: "text" },
       { key: "Link", label: "Link", kind: "text" },
     ];
   }
   if (element.kind === "block") {
     return [
       { key: "id", label: "ID", kind: "text" },
-      { key: "label", label: "Label", kind: "text" },
+      { key: "label", label: "Text", kind: "text", value: element.label ?? element.id },
       { key: "Link", label: "Link", kind: "text" },
     ];
   }

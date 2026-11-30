@@ -427,7 +427,7 @@ export function createPropertiesView({
       const controlId = `property-${field.key}`;
       labelCell.textContent = field.label;
 
-      const rawValue = element[field.key];
+      const rawValue = Object.hasOwn(field, "value") ? field.value : element[field.key];
       const initial =
         rawValue != null ? (Array.isArray(rawValue) ? rawValue.join("\n") : String(rawValue)) : "";
 
@@ -478,8 +478,11 @@ export function createPropertiesView({
         label.textContent = field.label;
         labelCell.append(label);
         control.addEventListener("change", () => {
+          const id = element?.id;
           if (element) element[field.key] = control.value;
-          onFieldChange?.({ id: element.id, key: field.key, value: control.value });
+          if (id != null) {
+            onFieldChange?.({ id, key: field.key, value: control.value });
+          }
         });
       }
       valueCell.append(control);

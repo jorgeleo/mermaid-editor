@@ -50,6 +50,10 @@ export function createCanvasView({
   let lastText = "";
 
   overlayApi.onBoxClick((id) => select(id));
+  host.addEventListener("click", (event) => {
+    if (event.target?.closest?.(".canvas-box")) return;
+    clearSelection();
+  });
 
   /**
    * Render `text` and re-bind the overlay, or clear both for blank text. On a

@@ -34,7 +34,7 @@ Two symmetric loops, both routed through the document model:
 Contracts:
 
 - The document model is the only owner of the mermaid text. Views read it and send it operations; views never serialize or mutate text directly.
-- Node Link properties are stored as %% mermaid-sketcher-link: {"id":"...","name":"..."} comments. Adapters attach the name to the matching node when parsing; Mermaid ignores the comment when rendering.
+- Non-empty node Link properties are stored as %% mermaid-sketcher-link: {"id":"...","name":"..."} comments. Empty Link properties produce no comment; adapters attach the name to the matching node when parsing, and Mermaid ignores the comment when rendering.
 - Legacy lines such as `%% sub-diagram: "<name>"` are ordinary Mermaid comments. They have no editor navigation or data-model behavior.
 - No view renders a diagram from its own state — the canvas always renders the model's current text through the mermaid integration. One rendering path keeps the two tabs consistent by construction.
 - Persistence stores the model payload (mermaid text + type + version) as the autosave draft, plus the named library of such payloads — never a second representation of the diagram.

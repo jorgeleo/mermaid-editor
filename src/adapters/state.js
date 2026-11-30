@@ -520,7 +520,7 @@ function properties(element) {
     ];
   }
   return [
-    { key: "description", label: "Description", kind: "text" },
+    { key: "description", label: "Text", kind: "text", value: element.description ?? element.id },
     { key: "Link", label: "Link", kind: "text" },
   ];
 }
