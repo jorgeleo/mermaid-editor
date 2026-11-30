@@ -31,7 +31,13 @@
 //     `LR`, `title:` / `accTitle:`, single-percent lines, bare keyword
 //     branch names…) is rejected by the parser and passes through unchanged.
 
-import { parseLines, joinLines, hasTrailingNewline } from "./line.js";
+import {
+  parseLines,
+  joinLines,
+  hasTrailingNewline,
+  appendSubDiagramReference,
+  setSubDiagramName,
+} from "./line.js";
 
 // The statement keywords the GitGraph grammar is built from. An unquoted
 // branch name may never be one of these — the name must then be quoted
@@ -527,6 +533,13 @@ function apply(text, op) {
     case "addOperation": {
       const { kind } = op;
 
+      if (kind === "subDiagram") {
+        const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
+        next = appendSubDiagramReference(next, name);
+        changed = true;
+        break;
+      }
+
       if (kind === "commit") {
         const message = op.message != null && String(op.message).trim() !== "" ? String(op.message).trim() : null;
         const type = op.type != null && String(op.type).trim() !== "" ? String(op.type).trim() : null;
@@ -641,6 +654,17 @@ function apply(text, op) {
       }
 
       throw new Error(`gitgraph adapter: unknown addOperation kind "${kind}"`);
+    }
+
+    case "setSubDiagramName": {
+      // Rewrite the reference in place: the clicked line when the caller
+      // passes an index, otherwise every line with the old name.
+      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
+      if (nextRefs.some((entry, i) => entry !== next[i])) {
+        next = nextRefs;
+        changed = true;
+      }
+      break;
     }
 
     case "remove": {
@@ -791,6 +815,7 @@ function palette() {
     { op: "addOperation", kind: "checkout", label: "Checkout" },
     { op: "addOperation", kind: "merge", label: "Merge" },
     { op: "addOperation", kind: "cherryPick", label: "Cherry-pick" },
+    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

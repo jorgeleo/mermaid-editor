@@ -120,6 +120,17 @@ describe("persistence: autosaved draft", () => {
   it("returns null when no draft was ever saved", () => {
     expect(persistence.restoreDraft()).toBeNull();
   });
+
+  it("clearDraft clears the pending debounced draft and persists the cleared store", () => {
+    vi.useFakeTimers();
+    persistence.saveDraft(makeDocument("WIP", "pie\n  x"));
+    expect(storage.getItem("mermaid-editor/v1")).toBeNull(); // still debounced
+    persistence.clearDraft();
+    const raw = JSON.parse(storage.getItem("mermaid-editor/v1"));
+    expect(raw.draft).toBeNull();
+    vi.advanceTimersByTime(5_000); // the pending write never fires
+    expect(JSON.parse(storage.getItem("mermaid-editor/v1")).draft).toBeNull();
+  });
 });
 
 describe("persistence: storage failures", () => {

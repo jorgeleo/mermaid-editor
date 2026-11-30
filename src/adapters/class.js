@@ -12,7 +12,13 @@
 //   relationships → <path id="{diagramId}-id_{from}_{to}_{n}">  (getEdgeId, prefix "id")
 // `locate` uses exactly that contract; real-browser verification is task 19.
 
-import { parseLines, joinLines, hasTrailingNewline } from "./line.js";
+import {
+  parseLines,
+  joinLines,
+  hasTrailingNewline,
+  appendSubDiagramReference,
+  setSubDiagramName,
+} from "./line.js";
 
 // Relationship arrows, longest first so `--|>` wins over `--` in the regex.
 const ARROWS = [
@@ -421,6 +427,32 @@ function apply(text, op) {
       break;
     }
 
+    case "addOperation": {
+
+      if (op.kind !== "subDiagram") throw new Error(`class adapter: unknown addOperation kind "${op.kind}"`);
+
+      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
+
+      next = appendSubDiagramReference(next, name);
+
+      changed = true;
+
+      break;
+
+    }
+
+    case "setSubDiagramName": {
+      // Rewrite the reference in place: the clicked line when the caller
+      // passes an index, otherwise every line with the old name.
+      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
+      if (nextRefs.some((entry, i) => entry !== next[i])) {
+        next = nextRefs;
+        changed = true;
+      }
+      break;
+    }
+
+
     default:
       throw new Error(`class adapter: unknown op "${op.op}"`);
   }
@@ -435,6 +467,7 @@ function palette() {
   return [
     { op: "addClass", label: "Class" },
     { op: "addRelationship", label: "Relationship" },
+    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

@@ -18,7 +18,13 @@
 // `locate` matches states by the domId pattern and transitions by their
 // exact `edge{N}` data-id; real-browser verification is task 19.
 
-import { parseLines, joinLines, hasTrailingNewline } from "./line.js";
+import {
+  parseLines,
+  joinLines,
+  hasTrailingNewline,
+  appendSubDiagramReference,
+  setSubDiagramName,
+} from "./line.js";
 
 const STAR = "[*]";
 
@@ -460,6 +466,32 @@ function apply(text, op) {
       break;
     }
 
+    case "addOperation": {
+
+      if (op.kind !== "subDiagram") throw new Error(`state adapter: unknown addOperation kind "${op.kind}"`);
+
+      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
+
+      next = appendSubDiagramReference(next, name);
+
+      changed = true;
+
+      break;
+
+    }
+
+    case "setSubDiagramName": {
+      // Rewrite the reference in place: the clicked line when the caller
+      // passes an index, otherwise every line with the old name.
+      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
+      if (nextRefs.some((entry, i) => entry !== next[i])) {
+        next = nextRefs;
+        changed = true;
+      }
+      break;
+    }
+
+
     default:
       throw new Error(`state adapter: unknown op "${op.op}"`);
   }
@@ -474,6 +506,7 @@ function palette() {
   return [
     { op: "addState", label: "State" },
     { op: "addTransition", label: "Transition" },
+    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

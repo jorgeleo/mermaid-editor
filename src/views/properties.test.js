@@ -31,13 +31,13 @@ describe("properties: type selector", () => {
     expect([...select.options]).toHaveLength(32);
   });
 
-  it("enables the 6 Part 1 types and disables the 26 deferred as coming soon", () => {
+  it("enables the 7 interactive types and disables the 25 deferred as coming soon", () => {
     makeView();
     const options = [...host.querySelectorAll('[data-role="type-selector"] option')];
     const enabled = options.filter((o) => !o.disabled);
     const disabled = options.filter((o) => o.disabled);
-    expect(enabled).toHaveLength(6);
-    expect(disabled).toHaveLength(26);
+    expect(enabled).toHaveLength(7);
+    expect(disabled).toHaveLength(25);
     expect(disabled.every((o) => o.textContent.toLowerCase().includes("coming soon"))).toBe(true);
   });
 

@@ -8,9 +8,9 @@ describe("types: catalog", () => {
     expect(ids.size).toBe(32);
   });
 
-  it("marks exactly the 6 Part 1 types as interactive", () => {
+  it("marks exactly the 7 interactive types as interactive", () => {
     const interactive = TYPES.filter((t) => t.interactive).map((t) => t.id).sort();
-    expect(interactive).toEqual(["class", "er", "flowchart", "gitgraph", "sequence", "state"]);
+    expect(interactive).toEqual(["block", "class", "er", "flowchart", "gitgraph", "sequence", "state"]);
   });
 
   it("gives each Part 1 type an empty-diagram stub with its own header", () => {
@@ -37,6 +37,8 @@ describe("types: detection from the first line", () => {
       ["stateDiagram\n  [*] --> A", "state"],
       ["erDiagram\n  A ||--o{ B", "er"],
       ["gitGraph\n  commit", "gitgraph"],
+      ["block-beta\n  a", "block"],
+      ["block\n  a", "block"],
     ];
     for (const [text, id] of cases) {
       expect(detectType(text).id, text).toBe(id);
@@ -61,8 +63,6 @@ describe("types: detection from the first line", () => {
       ["sankey\n  a b 1", "sankey"],
       ["xychart-beta\n  title X", "xychart"],
       ["xychart\n  title X", "xychart"],
-      ["block-beta\n  block\n  a", "block"],
-      ["block\n  a", "block"],
       ["packet\n  0-7: a", "packet"],
       ["kanban\n  col1", "kanban"],
       ["architecture\n  group g1", "architecture"],

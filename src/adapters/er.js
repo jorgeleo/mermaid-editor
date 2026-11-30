@@ -31,7 +31,13 @@
 //   - reserved keywords (`class`, `style`, …) and cardinality words cannot
 //     be entity names.
 
-import { parseLines, joinLines, hasTrailingNewline } from "./line.js";
+import {
+  parseLines,
+  joinLines,
+  hasTrailingNewline,
+  appendSubDiagramReference,
+  setSubDiagramName,
+} from "./line.js";
 
 // An entity name: identifier characters, optionally dotted. The real lexer
 // accepts more (unicode, punctuation), but this safe subset keeps everything
@@ -474,6 +480,32 @@ function apply(text, op) {
       break;
     }
 
+    case "addOperation": {
+
+      if (op.kind !== "subDiagram") throw new Error(`er adapter: unknown addOperation kind "${op.kind}"`);
+
+      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
+
+      next = appendSubDiagramReference(next, name);
+
+      changed = true;
+
+      break;
+
+    }
+
+    case "setSubDiagramName": {
+      // Rewrite the reference in place: the clicked line when the caller
+      // passes an index, otherwise every line with the old name.
+      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
+      if (nextRefs.some((entry, i) => entry !== next[i])) {
+        next = nextRefs;
+        changed = true;
+      }
+      break;
+    }
+
+
     default:
       throw new Error(`er adapter: unknown op "${op.op}"`);
   }
@@ -488,6 +520,7 @@ function palette() {
   return [
     { op: "addEntity", label: "Entity" },
     { op: "addRelationship", label: "Relationship" },
+    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

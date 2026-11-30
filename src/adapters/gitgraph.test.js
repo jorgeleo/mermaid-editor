@@ -300,6 +300,7 @@ describe("gitgraph: palette and properties", () => {
       { op: "addOperation", kind: "checkout", label: "Checkout" },
       { op: "addOperation", kind: "merge", label: "Merge" },
       { op: "addOperation", kind: "cherryPick", label: "Cherry-pick" },
+      { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
     ]);
   });
 
@@ -384,7 +385,7 @@ describe("gitgraph: registry", () => {
     const caps = capabilities("gitgraph");
     expect(caps.interactive).toBe(true);
     expect(caps.adapter).toBe(a);
-    expect(caps.palette).toHaveLength(5);
+    expect(caps.palette).toHaveLength(6);
   });
 
   it("leaves deferred catalog types read-only", () => {
@@ -395,5 +396,36 @@ describe("gitgraph: registry", () => {
       expect(caps.readOnly, type).toBe(true);
       expect(caps.palette, type).toEqual([]);
     }
+  });
+});
+
+
+describe("sub-diagram chip (ADR-0004)", () => {
+  it("offers the Sub-diagram chip as the last palette item", () => {
+    const items = a.palette();
+    expect(items[items.length - 1]).toEqual({
+      op: "addOperation",
+      kind: "subDiagram",
+      label: "Sub-diagram",
+    });
+  });
+
+  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
+    const next = a.apply('gitGraph\n  commit\n', { op: "addOperation", kind: "subDiagram" });
+    expect(next).toBe('gitGraph\n  commit\n%% sub-diagram: ""\n');
+  });
+
+  it("appends a named reference line on addOperation kind: subDiagram", () => {
+    const next = a.apply('gitGraph\n  commit\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
+    expect(next).toBe('gitGraph\n  commit\n%% sub-diagram: "Alpha"\n');
+  });
+
+  it("rewrites the reference line in place with setSubDiagramName", () => {
+    const next = a.apply("gitGraph\n  commit\n%% sub-diagram: \"\"\n", {
+      op: "setSubDiagramName",
+      name: "",
+      newName: "Beta",
+    });
+    expect(next).toBe("gitGraph\n  commit\n%% sub-diagram: \"Beta\"\n");
   });
 });

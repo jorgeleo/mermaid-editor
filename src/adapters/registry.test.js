@@ -110,6 +110,6 @@ describe("registry: catalog view", () => {
     const caps = capabilities("flowchart");
     expect(caps.catalog?.label).toBe("Flowchart");
     expect(TYPES).toHaveLength(32);
-    expect(TYPES.filter((t) => t.interactive)).toHaveLength(6);
+    expect(TYPES.filter((t) => t.interactive)).toHaveLength(7);
   });
 });

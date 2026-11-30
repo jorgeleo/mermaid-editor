@@ -17,7 +17,7 @@ A sub-diagram reference is stored in the canonical mermaid text as a mermaid com
 %% sub-diagram: "<name>"
 ```
 
-*(Proposed 2026-11-29; accepted together with the feature approval.)*
+*(Accepted 2026-11-29.)*
 
 It is a plain `%%` comment — mermaid parses and renders it as nothing — so:
 

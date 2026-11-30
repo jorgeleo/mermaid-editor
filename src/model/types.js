@@ -73,7 +73,7 @@ export const TYPES = [
   { id: "zenuml", label: "ZenUML", keywords: ["zenuml"], interactive: false, builtin: false },
   { id: "sankey", label: "Sankey", keywords: ["sankey-beta", "sankey"], interactive: false },
   { id: "xychart", label: "XY Chart", keywords: ["xychart-beta", "xychart"], interactive: false },
-  { id: "block", label: "Block", keywords: ["block-beta", "block"], interactive: false },
+  { id: "block", label: "Block", keywords: ["block-beta", "block"], interactive: true, stub: "block-beta\n" },
   { id: "packet", label: "Packet", keywords: ["packet"], interactive: false },
   { id: "kanban", label: "Kanban", keywords: ["kanban"], interactive: false },
   { id: "architecture", label: "Architecture", keywords: ["architecture"], interactive: false },

@@ -1,6 +1,6 @@
 # Sub-diagrams and Block Diagrams
 
-- Status: Approved (2026-11-29)
+- Status: Approved (2026-11-29) — Implemented (2026-11-29)
 - Owner: —
 
 ## Goal
@@ -28,12 +28,12 @@ In scope:
 
 Out of scope:
 
-- Interactive editing of the 26 remaining deferred types — unchanged.
+- Interactive editing of the 25 remaining deferred types — unchanged.
 - Repositioning of elements — still out of scope (mermaid owns layout).
 - Undo/redo — still open at project level.
 - Image export (PNG/SVG) — still open at project level.
 - Multiple diagrams open simultaneously in the same tab — one diagram at a time (library is storage, not a workspace); sub-diagrams are navigated to through the inner view.
-- Renaming a sub-diagram from the parent's reference — the reference line in the parent is the link; the inner-view editor owns the sub-diagram's content. *(Assumption — see Open questions.)*
+- Renaming a sub-diagram from the parent's reference — the reference line in the parent is the link; the inner-view editor owns the sub-diagram's content. *(Confirmed 2026-11-29 — no rename propagation: a rename in the inner view leaves the parent's reference line untouched; the parent's export marks the dangling reference missing. See Open questions.)*
 - The legacy library UI outside the modal/flow (it is replaced by the toolbar-driven flow).
 
 Rules, workflow, and important edge cases:
@@ -51,18 +51,18 @@ Rules, workflow, and important edge cases:
 
 ## Acceptance criteria
 
-- [ ] `block` appears in the type selector as an interactive type (6 Part 1 types + Block = 7); the other 26 types remain read-only.
-- [ ] A block diagram can be built in the editor: palette drop for a block adds a block to the render and the text; rename/edit a block updates the text and the render live; remove a block removes it from both; add a section creates a section; all of it holds for Block (and, unchanged, for the 6 Part 1 types).
-- [ ] Every supported diagram type offers the "Sub-diagram" palette item; dropping it adds `%% sub-diagram: "<name>"` to the text and a square "Sub-diagram" symbol to the canvas.
-- [ ] Clicking the symbol prompts for the name (per [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), the name is in the text); a missing name offers to create a new sub-diagram of the same type; the symbol can be removed.
-- [ ] Clicking a named symbol opens the sub-diagram in an inner view (full editor) with a back-to-parent control; edits persist and the draft round-trips.
-- [ ] The reference line round-trips byte-for-byte through every adapter (commit/branch-style tests per adapter, plus the export/import path).
-- [ ] Export produces a single markdown document (parent block + linked sub-diagram sections, recursive), shown in a modal and copyable to the clipboard, and the links resolve to the sub-diagram sections in the same file.
-- [ ] Import parses an `.md` file of 1+ diagrams (heading + mermaid fence per diagram) into 1 library diagram per name; existing names require confirmation before overwrite.
-- [ ] The top toolbar exposes `New`, `Save`, `Import`, `Export`; `New` starts an empty diagram; `Save` runs the save-with-confirm flow; `Import`/`Export` operate on the current diagram.
-- [ ] The palette and properties panel live in a right-hand sidebar; the main canvas is on the left; the canvas/text tabs remain.
-- [ ] Exporting a diagram whose sub-diagram is missing from the library still completes and marks the missing link.
-- [ ] An invalid/missing sub-diagram reference does not leave the canvas blank (it is a comment; the diagram still renders).
+- [x] `block` appears in the type selector as an interactive type (6 Part 1 types + Block = 7); the other 25 types remain read-only.
+- [x] A block diagram can be built in the editor: palette drop for a block adds a block to the render and the text; rename/edit a block updates the text and the render live; remove a block removes it from both; add a section creates a section; all of it holds for Block (and, unchanged, for the 6 Part 1 types).
+- [x] Every supported diagram type offers the "Sub-diagram" palette item; dropping it adds `%% sub-diagram: "<name>"` to the text and a square "Sub-diagram" symbol to the canvas.
+- [x] Clicking the symbol prompts for the name (per [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), the name is in the text); a missing name offers to create a new sub-diagram of the same type; the symbol can be removed.
+- [x] Clicking a named symbol opens the sub-diagram in an inner view (full editor) with a back-to-parent control; edits persist and the draft round-trips.
+- [x] The reference line round-trips byte-for-byte through every adapter (commit/branch-style tests per adapter, plus the export/import path).
+- [x] Export produces a single markdown document (parent block + linked sub-diagram sections, recursive), shown in a modal and copyable to the clipboard, and the links resolve to the sub-diagram sections in the same file.
+- [x] Import parses an `.md` file of 1+ diagrams (heading + mermaid fence per diagram) into 1 library diagram per name; existing names require confirmation before overwrite.
+- [x] The top toolbar exposes `New`, `Save`, `Import`, `Export`; `New` starts an empty diagram; `Save` runs the save-with-confirm flow; `Import`/`Export` operate on the current diagram.
+- [x] The palette and properties panel live in a right-hand sidebar; the main canvas is on the left; the canvas/text tabs remain.
+- [x] Exporting a diagram whose sub-diagram is missing from the library still completes and marks the missing link.
+- [x] An invalid/missing sub-diagram reference does not leave the canvas blank (it is a comment; the diagram still renders).
 
 ## Constraints
 
@@ -79,7 +79,7 @@ Rules, workflow, and important edge cases:
 - Checks: unit suite (`npm test`) for the block-diagram adapter, the sub-diagram reference line, the export/import flow, and the shell/sidebar/toolbar changes; manual browser verification of the acceptance criteria (Chrome, Firefox, Safari) per the [Engineering](../ENGINEERING.md) verification table.
 - Data/configuration migration: none required — existing library diagrams are unaffected; the comment line is new and optional.
 - Rollout: static files to the hosting target (unchanged — target open at project level). Rollback: republish the previous static files.
-- Open questions: per-type ops mapping for block diagrams (defined in the plan); rename-propagation from the inner view to the parent's reference line; whether the library modal replaces the panel entirely or stays as a library button; the export file naming convention; how nested sub-diagrams should be presented in the export (one file vs. linked section lists).
+- Open questions: per-type ops mapping for block diagrams (defined in the plan). Resolved 2026-11-29: no rename propagation from the inner view to the parent's reference line; the library modal replaces the bottom-right library panel entirely (a Toolbar button launches it); export is copy-to-clipboard only (no file name, no download); nested sub-diagrams are presented as flat recursive `## Sub-diagram: <name>` sections with a cycle warning — not one file per nesting level. The manual browser acceptance sweep (Chrome, Firefox, Safari) remains pending.
 
 ## Implementation plan
 

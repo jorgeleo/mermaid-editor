@@ -239,6 +239,7 @@ describe("er: palette and properties", () => {
     expect(a.palette()).toEqual([
       { op: "addEntity", label: "Entity" },
       { op: "addRelationship", label: "Relationship" },
+      { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
     ]);
   });
 
@@ -297,5 +298,36 @@ describe("er: locate", () => {
     const svg = makeSvg();
     expect(a.locate(svg, "Z")).toBeNull();
     expect(a.locate(svg, "Z--ORDER")).toBeNull();
+  });
+});
+
+
+describe("sub-diagram chip (ADR-0004)", () => {
+  it("offers the Sub-diagram chip as the last palette item", () => {
+    const items = a.palette();
+    expect(items[items.length - 1]).toEqual({
+      op: "addOperation",
+      kind: "subDiagram",
+      label: "Sub-diagram",
+    });
+  });
+
+  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
+    const next = a.apply('erDiagram\n  A ||--|| B : r\n', { op: "addOperation", kind: "subDiagram" });
+    expect(next).toBe('erDiagram\n  A ||--|| B : r\n%% sub-diagram: ""\n');
+  });
+
+  it("appends a named reference line on addOperation kind: subDiagram", () => {
+    const next = a.apply('erDiagram\n  A ||--|| B : r\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
+    expect(next).toBe('erDiagram\n  A ||--|| B : r\n%% sub-diagram: "Alpha"\n');
+  });
+
+  it("rewrites the reference line in place with setSubDiagramName", () => {
+    const next = a.apply("erDiagram\n  A ||--|| B : r\n%% sub-diagram: \"\"\n", {
+      op: "setSubDiagramName",
+      name: "",
+      newName: "Beta",
+    });
+    expect(next).toBe("erDiagram\n  A ||--|| B : r\n%% sub-diagram: \"Beta\"\n");
   });
 });

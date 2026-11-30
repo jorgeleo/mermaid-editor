@@ -170,6 +170,14 @@ export class Persistence {
     }, this.#debounceMs);
   }
 
+  /** Clear the autosaved draft (e.g. on "New"). Synchronous; persists the cleared store. */
+  clearDraft() {
+    clearTimeout(this.#draftTimer);
+    this.#draftTimer = null;
+    this.#store.draft = null;
+    this.#persist();
+  }
+
   /** Force the pending draft to storage now (e.g. on page hide). */
   flushDraft() {
     if (this.#draftTimer) {

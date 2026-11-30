@@ -30,12 +30,76 @@ describe("shell", () => {
     expect(root.querySelector("[data-tab-panel='text']").classList.contains("hidden")).toBe(true);
   });
 
-  it("mounts the palette, properties, and library panels", () => {
+  it("mounts a hidden back-to-parent button by default", () => {
     createShell(root);
-    expect(root.querySelector("[data-panel='palette']")).not.toBeNull();
-    expect(root.querySelector("[data-panel='properties']")).not.toBeNull();
-    expect(root.querySelector("[data-panel='library']")).not.toBeNull();
-    expect(root.querySelector("[data-role='error-notice']")).toBeNull();
+    const button = root.querySelector('[data-role="back-button"]');
+    expect(button).not.toBeNull();
+    expect(button.classList.contains("hidden")).toBe(true);
+    expect(button.getAttribute("type")).toBe("button");
+  });
+
+  it("renders the top toolbar with New / Save / Import / Export / Library buttons", () => {
+    createShell(root);
+    const toolbar = root.querySelector('[data-role="toolbar"]');
+    expect(toolbar).not.toBeNull();
+    const buttons = [...toolbar.querySelectorAll("button[data-action]")];
+    expect(buttons.map((b) => b.dataset.action)).toEqual(["new", "save", "import", "export", "library"]);
+    for (const button of buttons) {
+      expect(button.getAttribute("type")).toBe("button");
+    }
+  });
+
+  it("renders every toolbar button enabled", () => {
+    createShell(root);
+    for (const action of ["new", "save", "import", "export", "library"]) {
+      const button = root.querySelector(`button[data-action="${action}"]`);
+      expect(button, action).not.toBeNull();
+      expect(button.disabled, action).toBe(false);
+    }
+  });
+
+  it("renders the right-hand sidebar with palette + properties in one aside", () => {
+    createShell(root);
+    const sidebar = root.querySelector('[data-panel="sidebar"]');
+    expect(sidebar).not.toBeNull();
+    expect(sidebar.querySelector('[data-panel="palette"]')).not.toBeNull();
+    expect(sidebar.querySelector('[data-panel="properties"]')).not.toBeNull();
+  });
+
+  it("does not mount the library as a persistent aside", () => {
+    createShell(root);
+    expect(root.querySelector('[data-panel="library"]')).toBeNull();
+  });
+
+  it("keeps the canvas/text tabs below the toolbar", () => {
+    createShell(root);
+    const toolbar = root.querySelector('[data-role="toolbar"]');
+    const tabs = root.querySelector(".tabs");
+    expect(toolbar).not.toBeNull();
+    expect(tabs).not.toBeNull();
+    expect(toolbar.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("mounts the export modal hidden, with a text slot, warnings slot, copy button and close button", () => {
+    createShell(root);
+    const modal = root.querySelector('[data-role="export-modal"]');
+    expect(modal).not.toBeNull();
+    expect(modal.classList.contains("hidden")).toBe(true);
+    expect(modal.querySelector('[data-role="export-modal-close"]')).not.toBeNull();
+    expect(modal.querySelector('[data-role="export-text"]')).not.toBeNull();
+    expect(modal.querySelector('[data-role="export-warnings"]')).not.toBeNull();
+    expect(modal.querySelector('[data-role="export-copy"]')).not.toBeNull();
+  });
+
+  it("mounts the library modal hidden, with a close button and a body slot", () => {
+    createShell(root);
+    const modal = root.querySelector('[data-role="modal"]');
+    expect(modal).not.toBeNull();
+    expect(modal.classList.contains("hidden")).toBe(true);
+    expect(modal.querySelector('[data-role="modal-close"]')).not.toBeNull();
+    expect(modal.querySelector('[data-role="modal-body"]')).not.toBeNull();
+    expect(modal.dataset.open).toBeUndefined();
+    expect(root.querySelector('[data-role="error-notice"]')).toBeNull();
   });
 
   it("renders a visible error notice without crashing", () => {

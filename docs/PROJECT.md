@@ -14,7 +14,7 @@ The editor runs entirely client-side in plain JavaScript. There is no backend.
   - Work in progress survives page refreshes (browser autosave).
   - Diagrams can be saved with a name and reloaded from the user's browser (a personal library).
 - Current scope:
-  - The canvas renders all mermaid diagram types. Interactive canvas editing ships for the 6 structured types — flowchart, sequence, class, state, ER, GitGraph (the baseline, Part 1); the remaining types render read-only on the canvas and their editing is deferred. *(Draft feature — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) — proposes promoting `block` to an interactive type (7 total) plus sub-diagram references in every supported diagram, plus export/import, a top toolbar, and a right-hand palette/properties sidebar; not yet implemented.)*
+  - The canvas renders all mermaid diagram types. Interactive canvas editing ships for the 7 structured types — flowchart, sequence, class, state, ER, GitGraph, Block (the baseline, Part 1 + Block); the remaining 25 types render read-only on the canvas and their editing is deferred. *(Implemented 2026-11-29 — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) — promotes `block` to an interactive type (7 total), adds sub-diagram references in every supported diagram, export/import as markdown, a top toolbar (New/Save/Import/Export/Library) and a right-hand palette/properties sidebar with the library as a modal.)*
   - The diagram type is a property of the diagram (editable in the visual view) and determines which elements can be dragged into the canvas; deferred types are listed in the selector as "coming soon".
   - Two tabs: the visual canvas and the editable mermaid text.
   - Browser-only, zero npm dependencies, no build step; the mermaid library is the single external dependency.
@@ -48,7 +48,7 @@ Main workflows:
 | Last good diagram | The most recently parsed successfully diagram; what the canvas shows while the text tab is invalid. |
 | Named diagram | A diagram saved with a name in the user's local library (localStorage). |
 | Draft | The currently open diagram, autosaved to the browser so a refresh never loses work. |
-| Sub-diagram | A named diagram that a parent diagram embeds via a comment reference line (`%% sub-diagram: "<name>"`) in its mermaid text; the user navigates into it to view and edit it, back to the parent at any time. *(Proposed — see [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md).)* |
+| Sub-diagram | A named diagram that a parent diagram embeds via a comment reference line (`%% sub-diagram: "<name>"`) in its mermaid text; the user navigates into it to view and edit it, back to the parent at any time. *(Implemented — see [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md).)* |
 | Type change | Mermaid declares the type in the text, so changing the type invalidates the content. The editor confirms, then starts an empty diagram of the new type. |
 
 Invariant: the canvas never blanks or shows a broken state because of an invalid edit — it always shows the last good diagram until valid content (text or canvas operation) arrives again.
@@ -62,7 +62,7 @@ Invariant: the canvas never blanks or shows a broken state because of an invalid
 
 ## Open questions
 
-- **The 26 deferred types** (pie, gantt, mindmap, C4, block, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml): what counts as a draggable/editable *element* for each is not yet specified. Each needs a per-type mapping before a feature for it can be planned; they render read-only on the canvas until then. The 6 Part 1 types are defined in the [Baseline Editor](features/baseline-editor.md) plan.
+- **The 25 deferred types** (pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml): what counts as a draggable/editable *element* for each is not yet specified. Each needs a per-type mapping before a feature for it can be planned; they render read-only on the canvas until then. The 6 Part 1 types are defined in the [Baseline Editor](features/baseline-editor.md) plan; `block` (the 7th) is defined in the [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) plan.
 - **Undo/redo:** assumed expected in a drag-and-drop editor, but the scope (per-operation? depth? shortcuts?) is not defined.
 - **Image export:** should exporting the rendered diagram as PNG/SVG be in scope?
 - **Performance target:** no concrete target for very large diagrams (element counts, re-render behavior) yet.
