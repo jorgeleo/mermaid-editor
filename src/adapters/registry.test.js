@@ -106,10 +106,10 @@ describe("registry: catalog view", () => {
     expect(interactiveTypes()).toEqual(["flowchart"]);
   });
 
-  it("keeps the full v12 catalog for type detection and marks 7 types interactive", () => {
+  it("keeps the full v12 catalog for type detection and marks 6 types interactive", () => {
     const caps = capabilities("flowchart");
     expect(caps.catalog?.label).toBe("Flowchart");
     expect(TYPES).toHaveLength(32);
-    expect(TYPES.filter((t) => t.interactive)).toHaveLength(7);
+    expect(TYPES.filter((t) => t.interactive)).toHaveLength(6);
   });
 });

@@ -15,6 +15,8 @@
 import { createOverlay } from "./overlay.js";
 import { listSubDiagramReferences } from "../adapters/line.js";
 
+const CONNECTOR_KINDS = new Set(["edge", "relationship", "transition", "message"]);
+
 /**
  * @param {{
  *   host: HTMLElement,
@@ -102,11 +104,12 @@ export function createCanvasView({
 
   /** Re-bind overlay boxes from the adapter for the given text. */
   function bind(text) {
-    bindSymbols(text);
     if (!adapter) {
+      bindSymbols("");
       overlayApi.setBoxes([]);
       return;
     }
+    bindSymbols(text);
     const svg = svgHost.querySelector("svg");
     if (!svg) {
       overlayApi.setBoxes([]);
@@ -114,19 +117,27 @@ export function createCanvasView({
     }
     const canvasRect = canvas.getBoundingClientRect();
     const elements = adapter.parse(text).elements ?? [];
+    const orderedElements = [
+      ...elements.filter((element) => CONNECTOR_KINDS.has(element.kind)),
+      ...elements.filter((element) => !CONNECTOR_KINDS.has(element.kind)),
+    ];
     const boxes = [];
-    for (const element of elements) {
+    for (const element of orderedElements) {
       const node = adapter.locate(svg, element.id);
       if (!node) continue;
       const rect = node.getBoundingClientRect();
-      if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+      if (!rect) continue;
+      const isConnector = CONNECTOR_KINDS.has(element.kind);
+      if (!isConnector && (rect.width <= 0 || rect.height <= 0)) continue;
+      const padX = isConnector ? Math.max(6, (14 - rect.width) / 2) : 0;
+      const padY = isConnector ? Math.max(6, (14 - rect.height) / 2) : 0;
       boxes.push({
         id: element.id,
         kind: element.kind,
-        x: rect.x - canvasRect.x,
-        y: rect.y - canvasRect.y,
-        w: rect.width,
-        h: rect.height,
+        x: rect.x - canvasRect.x - padX,
+        y: rect.y - canvasRect.y - padY,
+        w: rect.width + 2 * padX,
+        h: rect.height + 2 * padY,
       });
     }
     overlayApi.setBoxes(boxes);
@@ -180,6 +191,11 @@ export function createCanvasView({
     onSelect?.(null);
   }
 
+  /** Re-measure hitboxes after the canvas tab becomes visible. */
+  function refresh() {
+    bind(lastText);
+  }
+
   return {
     canvas,
     svgHost,
@@ -187,6 +203,7 @@ export function createCanvasView({
     overlay: overlayApi,
     render,
     bind,
+    refresh,
     setAdapter,
     select,
     clearSelection,

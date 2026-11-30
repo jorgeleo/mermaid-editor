@@ -179,7 +179,7 @@ export function createApp({
     onSelect: handleSelect,
     onSymbolClick: handleSymbolClick,
   });
-  shell.tabButtons.get("canvas").addEventListener("click", () => canvas.bind(document.text));
+  shell.tabButtons.get("canvas").addEventListener("click", () => canvas.refresh());
   const palette = createPalette({ host: palettePanel, items: [] });
   const properties = createPropertiesView({
     host: propertiesPanel,

@@ -15,6 +15,8 @@
 
 import { OP_MIME } from "./palette.js";
 
+const CONNECTOR_KINDS = new Set(["edge", "relationship", "transition", "message"]);
+
 /**
  * @param {HTMLElement} container the overlay layer element (absolutely
  *   positioned over the SVG host by the canvas view).
@@ -46,6 +48,7 @@ export function createOverlay(container, { dropTarget = container } = {}) {
       const el = document.createElement("div");
       el.className = "canvas-box";
       el.dataset.id = box.id;
+      el.dataset.kind = box.kind ?? "";
       el.style.position = "absolute";
       el.style.left = `${box.x}px`;
       el.style.top = `${box.y}px`;
@@ -56,7 +59,7 @@ export function createOverlay(container, { dropTarget = container } = {}) {
         clickHandler?.(box.id);
       });
       el.addEventListener("mousedown", (event) => {
-        if (event.button === 0) startConnect(box.id);
+        if (event.button === 0 && !CONNECTOR_KINDS.has(box.kind)) startConnect(box.id);
       });
       container.append(el);
       boxes.set(box.id, el);
@@ -153,7 +156,7 @@ export function createOverlay(container, { dropTarget = container } = {}) {
     connectFrom = null;
     const box = target?.closest?.(".canvas-box");
     const to = box?.dataset.id;
-    if (to && to !== from) {
+    if (to && to !== from && !CONNECTOR_KINDS.has(box.dataset.kind)) {
       dispatch?.({ op: "connect", from, to });
     }
   }

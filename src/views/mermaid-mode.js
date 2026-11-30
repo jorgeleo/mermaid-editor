@@ -27,7 +27,7 @@ export const mermaidModeFactory = () => ({
     if (stream.eatWhile(/\s/)) return null;
 
     if (stream.match(COMMENT)) {
-      stream.skipRestOfLine();
+      stream.skipToEnd();
       return "comment";
     }
     if (stream.match(STRING)) return "string";

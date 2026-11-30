@@ -68,6 +68,16 @@ describe("flowchart: pass-through", () => {
 // ── operations ───────────────────────────────────────────────────────────
 
 describe("flowchart: addNode", () => {
+  it("starts an empty document as a flowchart when the first palette node is added", () => {
+    const out = a.apply("", {
+      op: "addNode",
+      shape: "rect",
+      label: "Node",
+      syntax: "expanded",
+    });
+    expect(out).toBe('flowchart TD\n  N1@{ shape: rect, label: "Node" }');
+  });
+
   it("adds a node with a generated id when none is given", () => {
     const out = a.apply("flowchart TD", { op: "addNode" });
     expect(out).toMatch(/N1/);
@@ -184,7 +194,7 @@ describe("flowchart: palette and properties", () => {
     const nodeProps = a.properties({ id: "A", kind: "node" }).map((f) => f.key);
     expect(nodeProps).toEqual(["label", "shape"]);
     const edgeProps = a.properties({ id: "A--B", kind: "edge" }).map((f) => f.key);
-    expect(edgeProps).toEqual(["label"]);
+    expect(edgeProps).toEqual(["label", "arrow"]);
     const shapeField = a.properties({ id: "A", kind: "node" }).find((f) => f.key === "shape");
     expect(shapeField.kind).toBe("select");
     expect(shapeField.options.length).toBeGreaterThan(3);
@@ -193,13 +203,13 @@ describe("flowchart: palette and properties", () => {
 
 describe("flowchart: locate", () => {
   function makeSvg() {
-    // Mirrors the real 12.3 output: nodes get `flowchart-{id}-{n}`,
+    // Mirrors the real 12.3 output: nodes get `{diagramId}-flowchart-{id}-{n}`,
     // edge paths get `{diagramId}-L_{from}_{to}_{n}`.
     return new DOMParser()
       .parseFromString(
         `<svg id="mermaid-1" xmlns="http://www.w3.org/2000/svg">
-          <g id="flowchart-A-0" class="node default"></g>
-          <g id="flowchart-B-0" class="node default"></g>
+          <g id="mermaid-1-flowchart-A-0" class="node default"></g>
+          <g id="mermaid-1-flowchart-B-0" class="node default"></g>
           <path id="mermaid-1-L_A_B_0" class="flowchart-link"></path>
         </svg>`,
         "image/svg+xml"
@@ -209,7 +219,7 @@ describe("flowchart: locate", () => {
 
   it("locates a node by its id", () => {
     const svg = makeSvg();
-    expect(a.locate(svg, "A")?.getAttribute("id")).toBe("flowchart-A-0");
+    expect(a.locate(svg, "A")?.getAttribute("id")).toBe("mermaid-1-flowchart-A-0");
   });
 
   it("locates an edge from its from--to id", () => {

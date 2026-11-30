@@ -7,7 +7,7 @@
 // syntax survive every operation byte-for-byte.
 //
 // Rendered-SVG contract (verified against the mermaid 12.3.0 build source):
-//   nodes  → <g id="flowchart-{id}-{n}">
+//   nodes  → <g id="{svgId}-flowchart-{id}-{n}">
 //   edges  → <path id="{diagramId}-L_{from}_{to}-{n}">   (getEdgeId, prefix "L")
 // `locate` uses exactly that contract; real-browser verification is task 19.
 
@@ -307,6 +307,7 @@ function parse(text) {
           kind: "edge",
           from: entry.from.id,
           to: entry.to.id,
+          arrow: entry.arrow,
           label: entry.label ?? null,
           line: entry.index,
         };
@@ -375,6 +376,18 @@ function apply(text, op) {
 
   switch (op.op) {
     case "addNode": {
+      if (String(text ?? "").trim() === "") {
+        next = [{
+          index: 0,
+          raw: "flowchart TD",
+          trimmed: "flowchart TD",
+          indent: 0,
+          blank: false,
+          kind: "header",
+          keyword: "flowchart",
+          rest: "TD",
+        }];
+      }
       let id = op.id ?? generateNodeId(entries);
       id = uniquifyId(id, entries);
       const shape = op.shape ?? null;
@@ -526,6 +539,22 @@ function apply(text, op) {
       break;
     }
 
+    case "setArrow": {
+      const target = splitEdgeId(op.id);
+      const arrow = String(op.arrow ?? "");
+      if (!target || !ARROWS.includes(arrow)) break;
+      next = next.map((entry) => {
+        if (
+          entry.kind !== "edge" ||
+          entry.from.id !== target.from ||
+          entry.to.id !== target.to
+        ) return entry;
+        changed = true;
+        return { ...entry, arrow };
+      });
+      break;
+    }
+
     case "setShape": {
       const id = op.id;
       const shape = op.shape ?? "rect";
@@ -603,6 +632,7 @@ function apply(text, op) {
 
     case "setProperty": {
       if (op.key === "label") return apply(text, { ...op, op: "setLabel", label: op.value });
+      if (op.key === "arrow") return apply(text, { ...op, op: "setArrow", arrow: op.value });
       if (op.key === "shape") return apply(text, { ...op, op: "setShape", shape: op.value });
       if (op.key === "direction") return apply(text, { ...op, op: "setDirection", direction: op.value });
       break;
@@ -664,7 +694,10 @@ function palette() {
 function properties(element) {
   if (!element) return [];
   if (element.kind === "edge") {
-    return [{ key: "label", label: "Label", kind: "text" }];
+    return [
+      { key: "label", label: "Label", kind: "text" },
+      { key: "arrow", label: "Arrow", kind: "select", options: [...ARROWS] },
+    ];
   }
   return [
     { key: "label", label: "Label", kind: "text" },
@@ -696,7 +729,8 @@ function locate(svg, id) {
     }
     return null;
   }
-  const pattern = new RegExp(`^flowchart-${escapeRegExp(id)}-\\d+$`);
+  const diagramId = svg.id ? `${escapeRegExp(svg.id)}-` : "";
+  const pattern = new RegExp(`^${diagramId}flowchart-${escapeRegExp(id)}-\\d+$`);
   for (const g of svg.querySelectorAll("g")) {
     if (pattern.test(g.getAttribute("id") ?? "")) return g;
   }

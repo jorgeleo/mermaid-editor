@@ -9,6 +9,7 @@
 
 export const DEFAULT_TYPE_ID = "flowchart";
 const FOUR_DIRECTIONS = ["TB", "BT", "LR", "RL"];
+const GITGRAPH_DIRECTIONS = ["TB", "LR"];
 
 export const TYPES = [
   // ── Interactive on the canvas ───────────────────────────────────────
@@ -62,6 +63,14 @@ export const TYPES = [
     keywords: ["block-beta", "block"],
     interactive: true,
     stub: "block-beta\n",
+  },
+  {
+    id: "gitgraph",
+    label: "Git Graph",
+    keywords: ["gitGraph"],
+    interactive: false,
+    directions: GITGRAPH_DIRECTIONS,
+    defaultDirection: "LR",
   },
   {
     id: "swimlane",

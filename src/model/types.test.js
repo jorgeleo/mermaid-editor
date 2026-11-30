@@ -57,6 +57,7 @@ describe("types: detection from the first line", () => {
   it("detects deferred types as non-interactive", () => {
     const cases = [
       ["swimlane-beta\n  Lane1: a", "swimlane"],
+      ["gitGraph TB:\n  commit", "gitgraph"],
       ["journey\n  title X", "journey"],
       ["gantt\n  title X", "gantt"],
       ["pie\n  title X", "pie"],

@@ -205,14 +205,14 @@ describe("class: palette and properties", () => {
 });
 
 describe("class: locate", () => {
-  // Mirrors the real 12.3 output: class nodes render <g id="classId-{name}-{n}">,
+  // Mirrors the real 12.3 output: class nodes render <g id="{diagramId}-classId-{name}-{n}">,
   // relationship paths render <path id="{diagramId}-id_{from}_{to}_{n}"> (counter from 1).
   function makeSvg() {
     return new DOMParser()
       .parseFromString(
         `<svg id="mermaid-1" xmlns="http://www.w3.org/2000/svg">
-          <g id="classId-A-0" class="node default"></g>
-          <g id="classId-B-1" class="node default"></g>
+          <g id="mermaid-1-classId-A-0" class="node default"></g>
+          <g id="mermaid-1-classId-B-1" class="node default"></g>
           <path id="mermaid-1-id_A_B_1" class="flowchart-link"></path>
         </svg>`,
         "image/svg+xml"
@@ -221,7 +221,7 @@ describe("class: locate", () => {
   }
 
   it("locates a class by its id", () => {
-    expect(a.locate(makeSvg(), "A")?.getAttribute("id")).toBe("classId-A-0");
+    expect(a.locate(makeSvg(), "A")?.getAttribute("id")).toBe("mermaid-1-classId-A-0");
   });
 
   it("locates a relationship from its from--to id", () => {

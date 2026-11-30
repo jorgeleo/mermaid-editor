@@ -251,15 +251,15 @@ describe("state: palette and properties", () => {
 });
 
 describe("state: locate", () => {
-  // Mirrors the verified 12.3 output: states get `state-{id}-{n}` groups,
+  // Mirrors the verified 12.3 output: states get `{diagramId}-state-{id}-{n}` groups,
   // transition paths get `{diagramId}-edge{N}` ids plus `data-id`.
   function makeSvg() {
     return new DOMParser()
       .parseFromString(
         `<svg id="mermaid-1" xmlns="http://www.w3.org/2000/svg">
-          <g id="state-root_start-0" class="statediagram-state"></g>
-          <g id="state-A-2" class="statediagram-state"></g>
-          <g id="state-B-4" class="statediagram-state"></g>
+          <g id="mermaid-1-state-root_start-0" class="statediagram-state"></g>
+          <g id="mermaid-1-state-A-2" class="statediagram-state"></g>
+          <g id="mermaid-1-state-B-4" class="statediagram-state"></g>
           <path id="mermaid-1-edge0" data-et="edge" data-id="edge0"></path>
           <path id="mermaid-1-edge1" data-et="edge" data-id="edge1"></path>
           <path id="mermaid-1-A----note-3" data-et="edge" data-id="A----note-3"></path>
@@ -271,12 +271,12 @@ describe("state: locate", () => {
 
   it("locates a state by its id", () => {
     const svg = makeSvg();
-    expect(a.locate(svg, "A")?.getAttribute("id")).toBe("state-A-2");
+    expect(a.locate(svg, "A")?.getAttribute("id")).toBe("mermaid-1-state-A-2");
   });
 
   it("locates the [*] states by their resolved ids", () => {
     const svg = makeSvg();
-    expect(a.locate(svg, "root_start")?.getAttribute("id")).toBe("state-root_start-0");
+    expect(a.locate(svg, "root_start")?.getAttribute("id")).toBe("mermaid-1-state-root_start-0");
   });
 
   it("locates a transition by its positional edge id", () => {

@@ -174,7 +174,7 @@ describe("text view: mermaid stream mode", () => {
         }
         return null;
       },
-      skipRestOfLine() {
+      skipToEnd() {
         this.pos = this.text.length;
       },
       indentation() {

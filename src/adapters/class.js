@@ -8,7 +8,7 @@
 // round-trips byte-for-byte as `raw`.
 //
 // Rendered-SVG contract (verified against the mermaid 12.3.0 build source):
-//   class nodes   → <g id="classId-{name}-{n}">   (domId = "classId-"+name+"-"+counter)
+//   class nodes   → <g id="{svgId}-classId-{name}-{n}">   (domId = "classId-"+name+"-"+counter)
 //   relationships → <path id="{diagramId}-id_{from}_{to}_{n}">  (getEdgeId, prefix "id")
 // `locate` uses exactly that contract; real-browser verification is task 19.
 
@@ -524,7 +524,8 @@ function locate(svg, id) {
     return null;
   }
 
-  const pattern = new RegExp(`^classId-${escapeRegExp(id)}-\\d+$`);
+  const diagramId = svg.id ? `${escapeRegExp(svg.id)}-` : "";
+  const pattern = new RegExp(`^${diagramId}classId-${escapeRegExp(id)}-\\d+$`);
   for (const g of svg.querySelectorAll("g")) {
     if (pattern.test(g.getAttribute("id") ?? "")) return g;
   }

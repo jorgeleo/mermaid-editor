@@ -8,7 +8,7 @@
 //
 // Rendered-SVG contract (verified against the mermaid 12.3.0 build source
 // and its live parser):
-//   states      → <g id="state-{id}-{n}">   (stateDomId; a `[*]` endpoint
+//   states      → <g id="{svgId}-state-{id}-{n}">   (stateDomId; a `[*]` endpoint
 //                 resolves to `root_start` / `root_end`, or `{parent}_start|end`
 //                 inside a composite)
 //   transitions → <path id="{diagramId}-edge{N}" data-id="edge{N}">
@@ -565,7 +565,8 @@ function locate(svg, id) {
     return null;
   }
 
-  const pattern = new RegExp(`^state-${escapeRegExp(id)}-\\d+$`);
+  const diagramId = svg.id ? `${escapeRegExp(svg.id)}-` : "";
+  const pattern = new RegExp(`^${diagramId}state-${escapeRegExp(id)}-\\d+$`);
   for (const g of svg.querySelectorAll("g")) {
     if (pattern.test(g.getAttribute("id") ?? "")) return g;
   }
