@@ -3,7 +3,7 @@
 // The view is type-agnostic: it takes the mermaid integration (rendering)
 // and the current type's adapter (element model + geometry) and does the
 // generic canvas job:
-//   1. render text through the integration into the SVG host;
+//   1. render nonempty text through the integration, or clear for blank text;
 //   2. after every successful render, re-bind overlay boxes from
 //      `adapter.parse` + `adapter.locate` (the last-good rule lives in the
 //      integration — on failure the canvas and overlay are simply untouched);
@@ -55,12 +55,26 @@ export function createCanvasView({
   overlayApi.onBoxClick((id) => select(id));
 
   /**
-   * Render `text` and re-bind the overlay. On a failed render the overlay
-   * keeps its last good boxes (the integration kept the last good SVG).
+   * Render `text` and re-bind the overlay, or clear both for blank text. On a
+   * failed nonempty render the overlay keeps its last good boxes (the
+   * integration kept the last good SVG).
    * @param {string} text
-   * @returns {Promise<{ok: boolean, error?: string}>}
+   * @returns {Promise<{ok: boolean, error?: string, stale?: boolean}>}
    */
   async function render(text) {
+    const source = String(text ?? "");
+    if (source.trim() === "") {
+      integration.reset?.(svgHost);
+      svgHost.replaceChildren();
+      lastText = source;
+      selectedId = null;
+      overlayApi.setBoxes([]);
+      overlayApi.highlight(null);
+      bindSymbols("");
+      onSelect?.(null);
+      return { ok: true };
+    }
+
     const result = await integration.render(text, svgHost);
     if (result.ok) {
       lastText = text;

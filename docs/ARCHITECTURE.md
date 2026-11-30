@@ -29,7 +29,7 @@ A single-page browser application in plain JavaScript: no framework, no build st
 Two symmetric loops, both routed through the document model:
 
 - **Canvas → text:** a canvas operation (drop, connect, edit, remove, change type — no repositioning in v1) → the type adapter for the active type applies it by regenerating/updating the mermaid text → the model updates the text → the text tab updates → the canvas re-renders from the new text.
-- **Text → canvas:** a text edit → the model updates the text → mermaid validation → if invalid: error banner below the properties panel, canvas keeps the last good diagram; if valid: the canvas re-renders and the overlay rebinds elements.
+- **Text → canvas:** a text edit → the model updates the text → blank text clears the canvas and overlay; nonempty text is validated → if invalid: error banner below the properties panel, canvas keeps the last good diagram; if valid: the canvas re-renders and the overlay rebinds elements.
 
 Contracts:
 
@@ -41,7 +41,7 @@ Contracts:
 ## Cross-cutting decisions
 
 - **Security and trust boundaries:** no server and no network use beyond loading the two external libraries (mermaid, text editor); the trust boundary is the CDN-served libraries (supply chain) — vendoring is the mitigation. No telemetry or analytics of any kind.
-- **Reliability and failure handling:** invalid text never blanks the canvas (last good diagram persists); localStorage quota/availability failures degrade to in-memory-only with a warning.
+- **Reliability and failure handling:** nonempty invalid text never blanks the canvas (last good diagram persists); empty text clears it; localStorage quota/availability failures degrade to in-memory-only with a warning.
 - **Performance and scale:** full re-render per change is the baseline design; no performance target for large diagrams yet (open).
 - **Compatibility and migration:** no server-side data, so no migrations; the localStorage payload carries a version number for forward compatibility.
 

@@ -23,7 +23,7 @@ In scope:
 - Canvas interactions for the six interactive types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
 - Properties panel: element-level properties (labels, shapes/styles, edge labels/kinds where applicable). The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
 - Text tab: CodeMirror 5.65.21 with syntax highlighting, loaded from a CDN without a build; highlighting via a small in-repo mermaid stream mode. *(Confirmed — [ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted.)*
-- Invalid text: one-line error banner below the properties panel; the canvas keeps the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
+- Empty or whitespace-only text clears the rendered diagram and element overlay. Nonempty invalid text shows a one-line error banner below the properties panel while keeping the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
 - localStorage: a named library (save, load, new, rename, delete) plus autosave of the currently open diagram as a draft, so a refresh never loses work. *(Confirmed.)*
 - Versioned persistence payload; storage failure degrades to in-memory plus a warning. *(Confirmed — project constraint.)*
 - The app works by opening `index.html` with both external libraries from a CDN; no backend, no telemetry.
@@ -61,6 +61,7 @@ Rules, workflows, and important edge cases:
 - [ ] Dragging to connect two elements creates an edge/relationship in both views, where the type has relationships.
 - [ ] Deleting an element removes it and its connections in both views.
 - [ ] Editing the text — including retyping the diagram — re-renders the canvas live.
+- [ ] Erasing all text clears the canvas and element overlay.
 - [ ] Typing invalid mermaid shows an error banner below the properties panel; the canvas keeps the last good diagram; fixing the text resumes sync.
 - [ ] Switching the diagram type asks for confirmation, then starts an empty diagram of the new type.
 - [ ] Saving with a name stores the diagram in the library; loading, renaming, and deleting all work; the library survives a refresh.

@@ -5,8 +5,8 @@
 // and a container element — never the library itself. The library is reached
 // through src/libs/mermaid.js, which unit tests mock (ADR-0003).
 //
-// Last-good rule (project invariant): when new text fails to render, the
-// container keeps the last successfully rendered SVG.
+// Last-good rule (project invariant): when nonempty text fails to render, the
+// container keeps the last successfully rendered SVG. Empty text is a clear.
 
 export class MermaidIntegration {
   #mermaid;
@@ -42,28 +42,33 @@ export class MermaidIntegration {
    *
    * @param {string} text
    * @param {HTMLElement} container
-   * @returns {Promise<{ok: true} | {ok: false, error: string}>}
+   * @returns {Promise<{ok: true} | {ok: false, error?: string, stale?: boolean}>}
    */
   async render(text, container) {
+    const renderToken = ++this.#renderCounter;
     const validation = await this.validate(text);
+    if (renderToken !== this.#renderCounter) return { ok: false, stale: true };
     if (!validation.ok) {
       if (this.#lastGoodSvg) container.innerHTML = this.#lastGoodSvg;
       return { ok: false, error: validation.error };
     }
     try {
-      const { svg, bindFunctions } = await this.#mermaid.render(`mermaid-${++this.#renderCounter}`, text);
+      const { svg, bindFunctions } = await this.#mermaid.render(`mermaid-${renderToken}`, text);
+      if (renderToken !== this.#renderCounter) return { ok: false, stale: true };
       this.#lastGoodSvg = svg;
       container.innerHTML = svg;
       bindFunctions?.(container);
       return { ok: true };
     } catch (error) {
+      if (renderToken !== this.#renderCounter) return { ok: false, stale: true };
       if (this.#lastGoodSvg) container.innerHTML = this.#lastGoodSvg;
       return { ok: false, error: error.message || "Rendering failed" };
     }
   }
 
-  /** Clear the canvas and forget the last good SVG (e.g. on a type change). */
+  /** Clear the canvas, forget the last good SVG, and invalidate pending renders. */
   reset(container) {
+    this.#renderCounter++;
     this.#lastGoodSvg = null;
     container.innerHTML = "";
   }

@@ -499,7 +499,7 @@ export function createApp({
     }
 
     const result = await canvas.render(document.text);
-    if (token !== syncToken) return; // a newer change superseded this render
+    if (token !== syncToken || result.stale) return; // a newer change superseded this render
     if (result.ok) text.hideBanner();
     else text.showBanner(result.error);
     persistence.saveDraft(document);

@@ -71,7 +71,7 @@ Rules, workflow, and important edge cases:
 - Plain JavaScript, no build, no framework; runtime dependencies stay exactly mermaid 12.3.0 + CodeMirror 5.65.21 from CDN ([ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted); any further dependency requires an ADR first.
 - Mermaid text is the canonical representation of the diagram ([ADR-0001](../decisions/ADR-0001-mermaid-text-is-canonical.md), Accepted); sub-diagram references are canonical text too ([ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted).
 - The document model owns the text; views never serialize or mutate text directly (see [Architecture](../ARCHITECTURE.md)). The sub-diagram reference line is recognized by every adapter through the shared line core, not per-type branching.
-- One rendering path through the mermaid integration (the canvas is always the projection of the model text); invalid text keeps the last good diagram and shows the error banner.
+- One rendering path through the mermaid integration (the canvas is always the projection of the model text); empty text clears the canvas, while nonempty invalid text keeps the last good diagram and shows the error banner.
 - Client-side only; no network use beyond the pinned libraries; no telemetry. Modern evergreen browsers.
 - Dev-only test tooling (vitest + happy-dom, [ADR-0003](../decisions/ADR-0003-dev-only-test-tooling.md), Accepted) — never shipped.
 - Mermaid pinned at 12.3.0 — the `block` type is part of the 32-type list (the same list as the deferred types) and is the only type being promoted in this feature.

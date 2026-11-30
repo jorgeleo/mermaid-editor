@@ -8,7 +8,6 @@ import { sequenceAdapter } from "./sequence.js";
 import { classAdapter } from "./class.js";
 import { stateAdapter } from "./state.js";
 import { erAdapter } from "./er.js";
-import { gitgraphAdapter } from "./gitgraph.js";
 import { blockAdapter } from "./block.js";
 
 registerAdapter(flowchartAdapter);
@@ -16,5 +15,4 @@ registerAdapter(sequenceAdapter);
 registerAdapter(classAdapter);
 registerAdapter(stateAdapter);
 registerAdapter(erAdapter);
-registerAdapter(gitgraphAdapter);
 registerAdapter(blockAdapter);

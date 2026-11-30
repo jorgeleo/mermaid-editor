@@ -9,8 +9,17 @@ describe("types: catalog", () => {
   });
 
   it("marks exactly the 6 interactive types as interactive", () => {
-    const interactive = TYPES.filter((t) => t.interactive).map((t) => t.id).sort();
-    expect(interactive).toEqual(["block", "class", "er", "flowchart", "sequence", "state"]);
+    const interactive = TYPES.filter((t) => t.interactive)
+      .map((t) => t.id)
+      .sort();
+    expect(interactive).toEqual([
+      "block",
+      "class",
+      "er",
+      "flowchart",
+      "sequence",
+      "state",
+    ]);
   });
 
   it("gives each Part 1 type an empty-diagram stub with its own header", () => {
@@ -47,7 +56,6 @@ describe("types: detection from the first line", () => {
 
   it("detects deferred types as non-interactive", () => {
     const cases = [
-      ["gitGraph\n  commit", "gitgraph"],
       ["swimlane-beta\n  Lane1: a", "swimlane"],
       ["journey\n  title X", "journey"],
       ["gantt\n  title X", "gantt"],
@@ -102,6 +110,9 @@ describe("types: detection from the first line", () => {
 
   it("skips frontmatter and %% directives before the header line", () => {
     expect(detectType("---\ntitle: X\n---\ngantt\n  title Y").id).toBe("gantt");
-    expect(detectType('%%{init: {"theme": "dark"}}%%\nsequenceDiagram\n  A->>B: x').id).toBe("sequence");
+    expect(
+      detectType('%%{init: {"theme": "dark"}}%%\nsequenceDiagram\n  A->>B: x')
+        .id,
+    ).toBe("sequence");
   });
 });

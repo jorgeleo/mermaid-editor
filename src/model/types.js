@@ -11,7 +11,7 @@ export const DEFAULT_TYPE_ID = "flowchart";
 const FOUR_DIRECTIONS = ["TB", "BT", "LR", "RL"];
 
 export const TYPES = [
-// ── Interactive on the canvas ───────────────────────────────────────
+  // ── Interactive on the canvas ───────────────────────────────────────
   {
     id: "flowchart",
     label: "Flowchart",
@@ -56,49 +56,148 @@ export const TYPES = [
     defaultDirection: "TB",
     stub: "erDiagram\n",
   },
-  { id: "block", label: "Block", keywords: ["block-beta", "block"], interactive: true, stub: "block-beta\n" },
-  // ── Deferred: rendered by mermaid, read-only on the canvas ──────────
   {
-    id: "gitgraph",
-    label: "Git Graph",
-    keywords: ["gitGraph"],
-    interactive: false,
-    directions: ["LR", "TB"],
-    defaultDirection: "LR",
+    id: "block",
+    label: "Block",
+    keywords: ["block-beta", "block"],
+    interactive: true,
+    stub: "block-beta\n",
   },
-  { id: "swimlane", label: "Swimlanes", keywords: ["swimlane-beta"], interactive: false },
-  { id: "journey", label: "User Journey", keywords: ["journey"], interactive: false },
+  {
+    id: "swimlane",
+    label: "Swimlanes",
+    keywords: ["swimlane-beta"],
+    interactive: false,
+  },
+  {
+    id: "journey",
+    label: "User Journey",
+    keywords: ["journey"],
+    interactive: false,
+  },
   { id: "gantt", label: "Gantt", keywords: ["gantt"], interactive: false },
   { id: "pie", label: "Pie", keywords: ["pie"], interactive: false },
-  { id: "quadrant", label: "Quadrant", keywords: ["quadrantChart"], interactive: false },
-  { id: "requirement", label: "Requirement", keywords: ["requirementDiagram"], interactive: false },
-  { id: "usecase", label: "Use Case", keywords: ["usecase-beta"], interactive: false },
+  {
+    id: "quadrant",
+    label: "Quadrant",
+    keywords: ["quadrantChart"],
+    interactive: false,
+  },
+  {
+    id: "requirement",
+    label: "Requirement",
+    keywords: ["requirementDiagram"],
+    interactive: false,
+  },
+  {
+    id: "usecase",
+    label: "Use Case",
+    keywords: ["usecase-beta"],
+    interactive: false,
+  },
   {
     id: "c4",
     label: "C4",
-    keywords: ["C4Context", "C4Container", "C4Component", "C4Dynamic", "C4Deployment"],
+    keywords: [
+      "C4Context",
+      "C4Container",
+      "C4Component",
+      "C4Dynamic",
+      "C4Deployment",
+    ],
     interactive: false,
   },
-  { id: "mindmap", label: "Mindmap", keywords: ["mindmap"], interactive: false },
-  { id: "timeline", label: "Timeline", keywords: ["timeline"], interactive: false },
-  { id: "zenuml", label: "ZenUML", keywords: ["zenuml"], interactive: false, builtin: false },
-  { id: "sankey", label: "Sankey", keywords: ["sankey-beta", "sankey"], interactive: false },
-  { id: "xychart", label: "XY Chart", keywords: ["xychart-beta", "xychart"], interactive: false },
+  {
+    id: "mindmap",
+    label: "Mindmap",
+    keywords: ["mindmap"],
+    interactive: false,
+  },
+  {
+    id: "timeline",
+    label: "Timeline",
+    keywords: ["timeline"],
+    interactive: false,
+  },
+  {
+    id: "zenuml",
+    label: "ZenUML",
+    keywords: ["zenuml"],
+    interactive: false,
+    builtin: false,
+  },
+  {
+    id: "sankey",
+    label: "Sankey",
+    keywords: ["sankey-beta", "sankey"],
+    interactive: false,
+  },
+  {
+    id: "xychart",
+    label: "XY Chart",
+    keywords: ["xychart-beta", "xychart"],
+    interactive: false,
+  },
   { id: "packet", label: "Packet", keywords: ["packet"], interactive: false },
   { id: "kanban", label: "Kanban", keywords: ["kanban"], interactive: false },
-  { id: "architecture", label: "Architecture", keywords: ["architecture"], interactive: false },
+  {
+    id: "architecture",
+    label: "Architecture",
+    keywords: ["architecture"],
+    interactive: false,
+  },
   { id: "radar", label: "Radar", keywords: ["radar-beta"], interactive: false },
-  { id: "eventmodeling", label: "Event Modeling", keywords: ["eventmodeling"], interactive: false },
-  { id: "treemap", label: "Treemap", keywords: ["treemap-beta", "treemap"], interactive: false },
+  {
+    id: "eventmodeling",
+    label: "Event Modeling",
+    keywords: ["eventmodeling"],
+    interactive: false,
+  },
+  {
+    id: "treemap",
+    label: "Treemap",
+    keywords: ["treemap-beta", "treemap"],
+    interactive: false,
+  },
   { id: "venn", label: "Venn", keywords: ["venn-beta"], interactive: false },
-  { id: "ishikawa", label: "Ishikawa", keywords: ["ishikawa"], interactive: false },
-  { id: "wardley", label: "Wardley Map", keywords: ["wardley-beta"], interactive: false },
-  { id: "cynefin", label: "Cynefin", keywords: ["cynefin-beta"], interactive: false },
-  { id: "treeview", label: "Tree View", keywords: ["treeView-beta"], interactive: false },
-  { id: "agentflow", label: "Agentflow", keywords: ["agentflow-beta"], interactive: false },
+  {
+    id: "ishikawa",
+    label: "Ishikawa",
+    keywords: ["ishikawa"],
+    interactive: false,
+  },
+  {
+    id: "wardley",
+    label: "Wardley Map",
+    keywords: ["wardley-beta"],
+    interactive: false,
+  },
+  {
+    id: "cynefin",
+    label: "Cynefin",
+    keywords: ["cynefin-beta"],
+    interactive: false,
+  },
+  {
+    id: "treeview",
+    label: "Tree View",
+    keywords: ["treeView-beta"],
+    interactive: false,
+  },
+  {
+    id: "agentflow",
+    label: "Agentflow",
+    keywords: ["agentflow-beta"],
+    interactive: false,
+  },
 ];
 
-const UNKNOWN_TYPE = Object.freeze({ id: "unknown", label: "Unknown", keywords: [], interactive: false });
+const UNKNOWN_TYPE = Object.freeze({
+  id: "unknown",
+  label: "Unknown",
+  keywords: [],
+  interactive: false,
+});
 
 /** @returns {object} the catalog entry for a type id, or the frozen unknown entry. */
 export function getType(id) {
@@ -130,7 +229,9 @@ export function detectType(text) {
     const trimmed = lines[index].trim();
     if (trimmed === "" || trimmed.startsWith("%%")) continue;
     const keyword = trimmed.match(/^[^\s:]+/)?.[0] ?? "";
-    const match = TYPES.find((t) => t.builtin !== false && t.keywords.includes(keyword));
+    const match = TYPES.find(
+      (t) => t.builtin !== false && t.keywords.includes(keyword),
+    );
     return match ?? UNKNOWN_TYPE;
   }
 
