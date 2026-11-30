@@ -15,6 +15,18 @@
 import { createOverlay } from "./overlay.js";
 
 const CONNECTOR_KINDS = new Set(["edge", "relationship", "transition", "message"]);
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 4;
+
+function createZoomButton(label, ariaLabel) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "canvas__zoom-button";
+  button.textContent = label;
+  button.setAttribute("aria-label", ariaLabel);
+  button.title = ariaLabel;
+  return button;
+}
 
 /**
  * @param {{
@@ -34,11 +46,26 @@ export function createCanvasView({
 }) {
   const canvas = document.createElement("div");
   canvas.className = "canvas";
+  const scene = document.createElement("div");
+  scene.className = "canvas__scene";
   const svgHost = document.createElement("div");
   svgHost.className = "canvas__svg";
   const overlayHost = document.createElement("div");
   overlayHost.className = "canvas__overlay";
-  canvas.append(svgHost, overlayHost);
+  scene.append(svgHost, overlayHost);
+
+  const zoomControls = document.createElement("div");
+  zoomControls.className = "canvas__controls";
+  zoomControls.setAttribute("role", "toolbar");
+  zoomControls.setAttribute("aria-label", "Diagram zoom controls");
+  const zoomOut = createZoomButton("−", "Zoom out");
+  const zoomLevel = document.createElement("output");
+  zoomLevel.className = "canvas__zoom-level";
+  zoomLevel.setAttribute("aria-live", "polite");
+  const zoomIn = createZoomButton("+", "Zoom in");
+  const zoomReset = createZoomButton("Reset", "Reset zoom and pan");
+  zoomControls.append(zoomOut, zoomLevel, zoomIn, zoomReset);
+  canvas.append(scene, zoomControls);
   host.append(canvas);
 
   const overlayApi = overlay ?? createOverlay(overlayHost, { dropTarget: host });
@@ -48,10 +75,105 @@ export function createCanvasView({
   /** @type {string | null} */
   let selectedId = null;
   let lastText = "";
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let panPointerId = null;
+  let panStart = null;
+  let panMoved = false;
+  let suppressBackgroundClick = false;
+
+  function syncCamera() {
+    scene.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    zoomLevel.value = `${Math.round(zoom * 100)}%`;
+    zoomLevel.textContent = zoomLevel.value;
+  }
+
+  function setZoom(nextZoom, clientX, clientY) {
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, nextZoom));
+    if (next === zoom) return;
+    const rect = canvas.getBoundingClientRect();
+    const anchorX = clientX - rect.left;
+    const anchorY = clientY - rect.top;
+    const worldX = (anchorX - panX) / zoom;
+    const worldY = (anchorY - panY) / zoom;
+    zoom = next;
+    panX = anchorX - worldX * zoom;
+    panY = anchorY - worldY * zoom;
+    syncCamera();
+  }
+
+  function zoomAtCenter(factor) {
+    const rect = canvas.getBoundingClientRect();
+    setZoom(zoom * factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  }
+
+  function resetCamera() {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    syncCamera();
+  }
+
+  function finishPan(event) {
+    if (event.pointerId !== panPointerId) return;
+    const pointerId = panPointerId;
+    const moved = panMoved;
+    panPointerId = null;
+    panStart = null;
+    panMoved = false;
+    canvas.classList.remove("canvas--panning");
+    if (canvas.hasPointerCapture?.(pointerId)) canvas.releasePointerCapture(pointerId);
+    if (moved) {
+      suppressBackgroundClick = true;
+      setTimeout(() => { suppressBackgroundClick = false; }, 0);
+    }
+  }
+
+  syncCamera();
+  zoomOut.addEventListener("click", () => zoomAtCenter(1 / 1.2));
+  zoomIn.addEventListener("click", () => zoomAtCenter(1.2));
+  zoomReset.addEventListener("click", resetCamera);
+
+  canvas.addEventListener("wheel", (event) => {
+    if (event.target?.closest?.(".canvas__controls")) return;
+    event.preventDefault();
+    setZoom(zoom * Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+  }, { passive: false });
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest?.(".canvas-box, .canvas__controls")) return;
+    const svg = target?.closest?.("svg");
+    if (svg && target !== svg) return;
+    panPointerId = event.pointerId;
+    panStart = { x: event.clientX, y: event.clientY, panX, panY };
+    panMoved = false;
+    canvas.classList.add("canvas--panning");
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== panPointerId || !panStart) return;
+    const dx = event.clientX - panStart.x;
+    const dy = event.clientY - panStart.y;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) panMoved = true;
+    panX = panStart.panX + dx;
+    panY = panStart.panY + dy;
+    syncCamera();
+  });
+  canvas.addEventListener("pointerup", finishPan);
+  canvas.addEventListener("pointercancel", finishPan);
+  canvas.addEventListener("lostpointercapture", finishPan);
 
   overlayApi.onBoxClick((id) => select(id));
   host.addEventListener("click", (event) => {
-    if (event.target?.closest?.(".canvas-box")) return;
+    if (suppressBackgroundClick) {
+      suppressBackgroundClick = false;
+      return;
+    }
+    if (event.target?.closest?.(".canvas-box, .canvas__controls")) return;
     clearSelection();
   });
 
@@ -94,7 +216,7 @@ export function createCanvasView({
       overlayApi.setBoxes([]);
       return;
     }
-    const canvasRect = canvas.getBoundingClientRect();
+    const sceneRect = scene.getBoundingClientRect();
     const elements = adapter.parse(text).elements ?? [];
     const orderedElements = [
       ...elements.filter((element) => CONNECTOR_KINDS.has(element.kind)),
@@ -113,10 +235,10 @@ export function createCanvasView({
       boxes.push({
         id: element.id,
         kind: element.kind,
-        x: rect.x - canvasRect.x - padX,
-        y: rect.y - canvasRect.y - padY,
-        w: rect.width + 2 * padX,
-        h: rect.height + 2 * padY,
+        x: (rect.x - sceneRect.x - padX) / zoom,
+        y: (rect.y - sceneRect.y - padY) / zoom,
+        w: (rect.width + 2 * padX) / zoom,
+        h: (rect.height + 2 * padY) / zoom,
       });
     }
     overlayApi.setBoxes(boxes);
@@ -176,8 +298,10 @@ export function createCanvasView({
 
   return {
     canvas,
+    scene,
     svgHost,
     overlayHost,
+    zoomControls,
     overlay: overlayApi,
     render,
     bind,

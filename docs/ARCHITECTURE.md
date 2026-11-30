@@ -37,6 +37,7 @@ Contracts:
 - Non-empty node Link properties are stored as %% mermaid-sketcher-link: {"id":"...","name":"..."} comments. Empty Link properties produce no comment; adapters attach the name to the matching node when parsing, and Mermaid ignores the comment when rendering.
 - Legacy lines such as `%% sub-diagram: "<name>"` are ordinary Mermaid comments. They have no editor navigation or data-model behavior.
 - No view renders a diagram from its own state — the canvas always renders the model's current text through the mermaid integration. One rendering path keeps the two tabs consistent by construction.
+- Canvas zoom and pan transform the rendered diagram and element overlay together as view state; they do not modify Mermaid text or Mermaid-computed node layout.
 - Persistence stores the model payload (mermaid text + type + version) as the autosave draft, plus the named library of such payloads — never a second representation of the diagram.
 
 ## Cross-cutting decisions
