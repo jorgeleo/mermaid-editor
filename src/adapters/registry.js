@@ -87,8 +87,7 @@ export function capabilities(type) {
 }
 
 /**
- * Part 1 types that currently have an adapter (drives the "interactive"
- * state of the type selector).
+ * Catalogued interactive types that currently have a registered adapter.
  * @returns {string[]}
  */
 export function interactiveTypes() {

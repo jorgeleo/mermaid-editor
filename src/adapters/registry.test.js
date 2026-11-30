@@ -106,7 +106,7 @@ describe("registry: catalog view", () => {
     expect(interactiveTypes()).toEqual(["flowchart"]);
   });
 
-  it("exposes the 32-entry v12 catalog for the type selector", () => {
+  it("keeps the full v12 catalog for type detection and marks 7 types interactive", () => {
     const caps = capabilities("flowchart");
     expect(caps.catalog?.label).toBe("Flowchart");
     expect(TYPES).toHaveLength(32);

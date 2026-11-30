@@ -8,7 +8,7 @@ A drag-and-drop editor for mermaid diagrams, running entirely in the browser: bu
 - Setup: none — plain JavaScript, no dependencies to install, no build.
 - Run: open `index.html` in a browser, or serve the project folder with any static file server (e.g. `python3 -m http.server`).
 
-> The editor is not implemented yet — this repository currently contains the project documentation only. The steps above describe the intended experience once the first version exists.
+The editor includes a visual canvas and Mermaid text view, local diagram library, sub-diagram navigation, and markdown import/export. Seven diagram types support visual editing; other recognized types can still be rendered from Mermaid text.
 
 ## Development
 

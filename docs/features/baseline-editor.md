@@ -7,7 +7,7 @@
 
 Let users create and edit mermaid diagrams entirely in the browser: a visual canvas (drag-and-drop) plus an editable, highlighted text tab, always in sync, with a named local library of diagrams and an autosaved draft.
 
-This feature **is** the product baseline described in [Project](../PROJECT.md). Scope is **Part 1** (decided 2026-11-25): the shared editor foundation plus the **6 structured diagram types — flowchart, sequence, class, state, ER, GitGraph**. The canvas *renders* all 32 diagram types of the pinned mermaid v12.3; the other 26 types are **read-only on the canvas** (rendered, not manipulable). Their interactive editing is a deferred future feature. Everything after this (undo/redo, image export, performance work, repositioning, the deferred types) builds on the foundation.
+This feature **is** the product baseline described in [Project](../PROJECT.md). Scope is **Part 1** (decided 2026-11-25): the shared editor foundation plus the **6 structured diagram types — flowchart, sequence, class, state, ER, GitGraph**. The Block feature later promoted a seventh type to interactive. The canvas renders the Mermaid types recognized by the pinned v12.3 library; the other 25 catalogued types remain **read-only on the canvas**. Their interactive editing is deferred. Everything after this (undo/redo, image export, performance work, repositioning, the deferred types) builds on the foundation.
 
 Intended outcome: a new user opens the app, picks a diagram type, builds a diagram by dragging and property editing — or by typing in the text tab — saves it with a name, and copies the resulting mermaid, all without leaving the page.
 
@@ -16,8 +16,8 @@ Intended outcome: a new user opens the app, picks a diagram type, builds a diagr
 In scope:
 
 - Two tabs — visual canvas and mermaid text — kept in sync in both directions, per [Architecture](../ARCHITECTURE.md).
-- The canvas renders all 32 mermaid v12.3 diagram types. Interactive editing (palette, properties, overlay) is available for the 6 Part 1 types: flowchart, sequence, class, state, ER, GitGraph. The other 26 types render read-only on the canvas. *(Pin confirmed: 12.3.0 — v13 is alpha and ESM/bundler-only, incompatible with the no-build CDN approach; rejected.)*
-- The diagram type is a user-editable property (properties panel) and determines the palette of draggable elements. The selector lists all 32 types; the 26 deferred types are disabled ("coming soon"). *(Confirmed.)*
+- Interactive editing (palette, properties, overlay) is available for the 6 Part 1 types plus Block. The other 25 catalogued types render read-only when loaded from Mermaid text. *(Pin confirmed: 12.3.0 — v13 is alpha and ESM/bundler-only, incompatible with the no-build CDN approach; rejected.)*
+- The diagram type is a user-editable property (properties panel) and determines the palette of draggable elements. The selector lists only the 7 interactive types; read-only types are omitted. *(Updated 2026-11-29.)*
 - Canvas interactions for Part 1 types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
 - Properties panel: diagram-level (type, plus layout direction where the type supports one) and element-level properties (labels, shapes/styles, edge labels/kinds where applicable). The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
 - Text tab: CodeMirror 5.65.21 with syntax highlighting, loaded from a CDN without a build; highlighting via a small in-repo mermaid stream mode. *(Confirmed — [ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted.)*
@@ -28,7 +28,7 @@ In scope:
 
 Out of scope (baseline):
 
-- **Interactive canvas editing of the 26 deferred types** (pie, gantt, mindmap, C4, block, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml) — a future feature; they render read-only on the canvas for now.
+- **Interactive canvas editing of the 25 deferred types** (pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml) — a future feature; they render read-only on the canvas when loaded from text.
 - Undo/redo (open at project level).
 - Image export (PNG/SVG) (open at project level).
 - Node repositioning (per-type decision, open — the baseline ships without it).

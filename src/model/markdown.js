@@ -23,11 +23,13 @@ function slugify(name) {
  *
  * The import format is one diagram per heading (`#`–`######`, name from the
  * heading, trimmed) followed by a ```mermaid fence; the fence contents are
- * the diagram text. A fence with no heading is skipped with a warning; a
- * heading with no fence is skipped with a warning; empty input is skipped
- * with a warning. The parser does not validate mermaid — malformed text is
- * returned with the text intact (the app's existing validation shows the
- * banner on load).
+ * the diagram text. Exported sub-diagram sections include a hidden HTML
+ * comment carrying the original library name, since their visible heading is
+ * prefixed with "Sub-diagram:". A fence with no heading is skipped with a
+ * warning; a heading with no fence is skipped with a warning; empty input is
+ * skipped with a warning. The parser does not validate mermaid — malformed
+ * text is returned with the text intact (the app's existing validation shows
+ * the banner on load).
  *
  * @param {string} markdown
  * @returns {{ diagrams: Array<{ name: string, text: string }>, warnings: string[] }}
@@ -74,6 +76,16 @@ export function parseImportMarkdown(markdown) {
       continue;
     }
 
+    const exportedName = trimmed.match(/^<!--\s*mermaid-editor-name:\s*([^]*?)\s*-->$/);
+    if (current && exportedName) {
+      try {
+        current.name = decodeURIComponent(exportedName[1]);
+      } catch {
+        // Ignore malformed metadata and keep the visible heading as the name.
+      }
+      continue;
+    }
+
     if (trimmed.startsWith("```")) {
       if (current) {
         current.hasFence = true;
@@ -109,9 +121,14 @@ export function buildExportMarkdown({ name, text, lookup, visited = [] }) {
   const warnings = [];
   const emitted = new Set(); // sections already emitted — dedup (diamond-safe)
 
-  function render(diagramName, diagramText, chain, heading) {
+  function render(diagramName, diagramText, chain, heading, isSubDiagram = false) {
     const lines = [];
     lines.push(heading);
+    if (isSubDiagram) {
+      // Preserve the exact library key independently of the human-facing
+      // "Sub-diagram: ..." heading so importing our export restores links.
+      lines.push(`<!-- mermaid-editor-name: ${encodeURIComponent(diagramName)} -->`);
+    }
     lines.push("");
     lines.push("```mermaid");
     lines.push(String(diagramText).trimEnd());
@@ -147,7 +164,9 @@ export function buildExportMarkdown({ name, text, lookup, visited = [] }) {
       }
       emitted.add(refName);
       lines.push(`- [${refName}](#sub-diagram-${slug})`);
-      nested.push(...render(refName, sub.text ?? "", [...chain, refName], `## Sub-diagram: ${refName}`));
+      nested.push(
+        ...render(refName, sub.text ?? "", [...chain, refName], `## Sub-diagram: ${refName}`, true)
+      );
     }
     if (nested.length > 0) {
       lines.push("");

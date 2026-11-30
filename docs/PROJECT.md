@@ -15,9 +15,9 @@ The editor runs entirely client-side in plain JavaScript. There is no backend.
   - Diagrams can be saved with a name and reloaded from the user's browser (a personal library).
 - Current scope:
   - The canvas renders all mermaid diagram types. Interactive canvas editing ships for the 7 structured types — flowchart, sequence, class, state, ER, GitGraph, Block (the baseline, Part 1 + Block); the remaining 25 types render read-only on the canvas and their editing is deferred. *(Implemented 2026-11-29 — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) — promotes `block` to an interactive type (7 total), adds sub-diagram references in every supported diagram, export/import as markdown, a top toolbar (New/Save/Import/Export/Library) and a right-hand palette/properties sidebar with the library as a modal.)*
-  - The diagram type is a property of the diagram (editable in the visual view) and determines which elements can be dragged into the canvas; deferred types are listed in the selector as "coming soon".
+  - The diagram type is a property of the diagram (editable in the visual view) and determines which elements can be dragged into the canvas. The selector lists only the 7 interactive types; read-only types still render when loaded from Mermaid text.
   - Two tabs: the visual canvas and the editable mermaid text.
-  - Browser-only, zero npm dependencies, no build step; the mermaid library is the single external dependency.
+  - Browser-only, zero npm dependencies, no build step; Mermaid and CodeMirror are loaded from pinned CDN versions.
 - Explicit non-goals:
   - No backend, no accounts, no multi-user collaboration.
   - No desktop/mobile apps; browser only.

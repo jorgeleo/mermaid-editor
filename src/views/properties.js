@@ -1,9 +1,9 @@
 // Properties panel: the diagram-type selector plus the selected element's
 // editable properties.
 //
-// Type selector: all 32 v12 types are listed; the 26 deferred types are
-// disabled with a "coming soon" marker. Switching types always asks for
-// confirmation (the current diagram is discarded on a confirmed switch).
+// Type selector: only the 7 interactive v12 types are offered. A deferred
+// diagram loaded from text remains visible and is identified as read-only;
+// it can still be changed to an interactive type after confirmation.
 //
 // Element properties: when the canvas reports a selection, one control per
 // schema field (from the current adapter's `properties()`) is rendered and
@@ -35,19 +35,24 @@ export function createPropertiesView({
 
   // ── type selector ────────────────────────────────────────────────────
 
+  const selectableTypes = types.filter((entry) => entry.interactive);
+
   const typeRow = document.createElement("label");
   typeRow.className = "prop-row";
   typeRow.append(document.createTextNode("Diagram type"));
   const select = document.createElement("select");
   select.dataset.role = "type-selector";
-  for (const entry of types) {
+  for (const entry of selectableTypes) {
     const option = document.createElement("option");
     option.value = entry.id;
-    option.textContent = entry.interactive ? entry.label : `${entry.label} (coming soon)`;
-    option.disabled = !entry.interactive;
+    option.textContent = entry.label;
     select.append(option);
   }
   typeRow.append(select);
+
+  const typeStatus = document.createElement("p");
+  typeStatus.dataset.role = "current-type-status";
+  typeStatus.className = "props-hint hidden";
 
   const hint = document.createElement("p");
   hint.dataset.role = "props-hint";
@@ -58,25 +63,41 @@ export function createPropertiesView({
   fields.dataset.role = "props-fields";
   fields.className = "props-fields";
 
-  root.append(typeRow, hint, fields);
+  root.append(typeRow, typeStatus, hint, fields);
   host.append(root);
 
   /** @type {string} the type the diagram currently is */
   let diagramType = types.some((entry) => entry.id === currentType)
     ? currentType
-    : types[0].id;
-  select.value = diagramType;
+    : selectableTypes[0]?.id ?? "";
+
+  function updateTypeDisplay() {
+    const entry = types.find((candidate) => candidate.id === diagramType);
+    const canEdit = selectableTypes.some((candidate) => candidate.id === diagramType);
+    select.value = canEdit ? diagramType : "";
+    typeStatus.textContent = entry
+      ? `${entry.label} is read-only. Choose an interactive type to start a new diagram.`
+      : `Current diagram type (${diagramType || "unknown"}) is not editable.`;
+    typeStatus.classList.toggle("hidden", canEdit);
+  }
+
+  updateTypeDisplay();
 
   select.addEventListener("change", () => {
     const next = select.value;
+    if (!selectableTypes.some((entry) => entry.id === next)) {
+      updateTypeDisplay();
+      return;
+    }
     if (next === diagramType) return;
-    const label = types.find((entry) => entry.id === next)?.label ?? next;
+    const label = selectableTypes.find((entry) => entry.id === next)?.label ?? next;
     if (!confirm(`Switch to ${label}? The current diagram will be replaced by an empty ${label.toLowerCase()} diagram.`)) {
-      select.value = diagramType; // revert
+      updateTypeDisplay(); // revert
       return;
     }
     diagramType = next;
     setSelection(null, null); // the old selection does not survive a type change
+    updateTypeDisplay();
     onTypeChange?.(next);
   });
 
@@ -144,7 +165,7 @@ export function createPropertiesView({
   function setDiagram({ type }) {
     if (!types.some((entry) => entry.id === type)) return;
     diagramType = type;
-    select.value = type;
+    updateTypeDisplay();
   }
 
   return { root, select, setSelection, setDiagram };

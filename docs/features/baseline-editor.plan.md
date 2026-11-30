@@ -44,7 +44,7 @@ The feature's original "all types" scope spans mermaid v12.3's **32** diagram ty
 | Dropping a palette item dispatches the add operation                       | Happy         | overlay: drop                       | 9      |
 | Dragging from node A onto node B dispatches connect                        | Happy         | overlay: connect                    | 9      |
 | Delete affordance dispatches the remove operation                          | Happy         | overlay: delete                     | 9      |
-| Type selector lists all 32 v12 types: 6 enabled, 26 disabled "coming soon" | Edge          | properties: type list               | 10     |
+| Type selector offers only the 7 interactive types; read-only types remain detectable and render-only when loaded from text | Edge | properties: type list | 10 (updated 2026-11-29) |
 | Type change → confirm → empty new diagram of the new type                  | Happy         | properties + main: type switch      | 10, 12 |
 | Library UI: save (with name, overwrite confirm), load, new, rename, delete | Happy         | library: flows                      | 11     |
 | Text edit re-renders the canvas (text → canvas sync)                       | Happy         | main: text→canvas                   | 12     |
@@ -227,7 +227,7 @@ The feature's original "all types" scope spans mermaid v12.3's **32** diagram ty
 
 | Step | Action                                                                                                                                                   | Unit test(s)                   | Verification command                          | Expected     |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | --------------------------------------------- | ------------ |
-| 10.1 | Write failing tests: type selector lists all 32 v12 types; 6 Part 1 enabled; 26 disabled "coming soon"                                                   | properties: type list          | `npx vitest run src/views/properties.test.js` | FAIL (red)   |
+| 10.1 | Original implementation listed all 32 v12 types, with 6 Part 1 types enabled and 26 disabled; updated 2026-11-29 so the selector offers only interactive types | properties: type list | `npx vitest run src/views/properties.test.js` | PASS (green) |
 | 10.2 | Implement type selector + the v12 type catalog constant                                                                                                  | properties: type list          | `npx vitest run src/views/properties.test.js` | PASS (green) |
 | 10.3 | Write failing tests: type change → confirm dialog → `model.changeType`; no selection → diagram-level props; selection → element props per adapter schema | properties: type change; props | `npx vitest run src/views/properties.test.js` | FAIL (red)   |
 | 10.4 | Implement confirm flow + per-type property binding                                                                                                       | properties: type change; props | `npx vitest run src/views/properties.test.js` | PASS (green) |

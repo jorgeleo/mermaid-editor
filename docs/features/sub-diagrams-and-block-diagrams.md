@@ -20,11 +20,11 @@ In scope:
 - **Sub-diagram support in every supported diagram** — the 6 Part 1 types plus Block (the new 7th). Sub-diagrams are named diagrams; the parent references them via a comment line in the mermaid text (`%% sub-diagram: "<name>"` — [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted). *(Confirmed.)*
 - **The Sub-diagram symbol** — every supported diagram gets a draggable "Sub-diagram" palette item; dropping it adds the reference line to the text and a square symbol (titled "Sub-diagram") to the canvas. Clicking the symbol prompts for the name of the sub-diagram; the name is looked up; if it does not exist, the user is offered the chance to create it. *(Confirmed.)*
 - **Displaying the sub-diagram** — once a symbol has a name, clicking it in the canvas opens the sub-diagram in an inner view: the same editor with the sub-diagram loaded (its own palette, properties, canvas, text), with a back-to-parent affordance. *(Confirmed — full editor + back.)*
-- **Export** — one markdown document per current/open diagram: the parent's mermaid block plus, recursively, every descendant sub-diagram's block, each linked to its own section via a markdown heading anchor (e.g. `## Sub-diagram: <name>`) in the same file. The export is shown in a modal and can be copied to the clipboard (no file download). *(Confirmed: single document with per-sub-diagram links, copy-only.)*
-- **Import** — an `.md` file with one or more diagrams; each diagram is a heading followed by a ` ```mermaid ` fence; the heading is the diagram's name; each parsed diagram becomes a named library entry (1 diagram per name). Existing names require confirmation before overwrite (same rule as save). *(Confirmed.)*
+- **Export** — one markdown document per current/open diagram: the parent's mermaid block plus, recursively, every descendant sub-diagram's block, each linked to its own section via a markdown heading anchor (e.g. `## Sub-diagram: <name>`) in the same file. Child sections include a hidden HTML comment with the exact library name so importing the export preserves parent references. The export is shown in a modal and can be copied to the clipboard (no file download). *(Confirmed: single document with per-sub-diagram links, copy-only.)*
+- **Import** — an `.md` file with one or more diagrams; each diagram is a heading followed by a ` ```mermaid ` fence; the heading is the diagram's name, unless the section includes the hidden name comment written by this app's exporter. Each parsed diagram becomes a named library entry (1 diagram per name). Existing names require confirmation before overwrite (same rule as save). *(Confirmed.)*
 - **Top toolbar** — `New`, `Save`, `Import`, `Export` buttons (no other top-level chrome). `New` starts a fresh empty diagram of the current type; `Save` saves the current diagram to the library. The library becomes a modal/panel launched from the toolbar area — the current bottom-right library panel is replaced. *(Confirmed.)*
 - **Right-hand sidebar** — the palette and the properties panel move to a right-hand side bar; the main editing area (canvas / text tab) lives on the left. *(Confirmed.)*
-- **Block diagram scope change** — the `block` type moves from render-only (deferred list) to interactive, in the same way the existing types are interactive. All other deferred types (pie, gantt, mindmap, …) stay read-only. *(Confirmed.)*
+- **Block diagram scope change** — the `block` type moves from render-only (deferred list) to interactive, in the same way the existing types are interactive. The selector contains only the 7 interactive types; all other types stay read-only and render when loaded from text. *(Confirmed.)*
 
 Out of scope:
 
@@ -51,14 +51,14 @@ Rules, workflow, and important edge cases:
 
 ## Acceptance criteria
 
-- [x] `block` appears in the type selector as an interactive type (6 Part 1 types + Block = 7); the other 25 types remain read-only.
+- [x] The type selector contains the 7 interactive types (6 Part 1 types + Block); it omits the 25 read-only types, which can still render when loaded from text.
 - [x] A block diagram can be built in the editor: palette drop for a block adds a block to the render and the text; rename/edit a block updates the text and the render live; remove a block removes it from both; add a section creates a section; all of it holds for Block (and, unchanged, for the 6 Part 1 types).
 - [x] Every supported diagram type offers the "Sub-diagram" palette item; dropping it adds `%% sub-diagram: "<name>"` to the text and a square "Sub-diagram" symbol to the canvas.
 - [x] Clicking the symbol prompts for the name (per [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), the name is in the text); a missing name offers to create a new sub-diagram of the same type; the symbol can be removed.
 - [x] Clicking a named symbol opens the sub-diagram in an inner view (full editor) with a back-to-parent control; edits persist and the draft round-trips.
 - [x] The reference line round-trips byte-for-byte through every adapter (commit/branch-style tests per adapter, plus the export/import path).
 - [x] Export produces a single markdown document (parent block + linked sub-diagram sections, recursive), shown in a modal and copyable to the clipboard, and the links resolve to the sub-diagram sections in the same file.
-- [x] Import parses an `.md` file of 1+ diagrams (heading + mermaid fence per diagram) into 1 library diagram per name; existing names require confirmation before overwrite.
+- [x] Import parses an `.md` file of 1+ diagrams (heading + mermaid fence per diagram) into 1 library diagram per name; exported child names round-trip so parent references still resolve; existing names require confirmation before overwrite.
 - [x] The top toolbar exposes `New`, `Save`, `Import`, `Export`; `New` starts an empty diagram; `Save` runs the save-with-confirm flow; `Import`/`Export` operate on the current diagram.
 - [x] The palette and properties panel live in a right-hand sidebar; the main canvas is on the left; the canvas/text tabs remain.
 - [x] Exporting a diagram whose sub-diagram is missing from the library still completes and marks the missing link.

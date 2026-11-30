@@ -226,4 +226,21 @@ describeParse("parseImportMarkdown", () => {
     const { diagrams } = parseImportMarkdown(markdown);
     expect(diagrams).toEqual([{ name: "One", text: "flowchart TD\nA" }]);
   });
+
+  it("round-trips exported sub-diagram names so parent references resolve after import", () => {
+    const parentText = 'flowchart TD\n%% sub-diagram: "Child Diagram"\n';
+    const childText = "sequenceDiagram\nA->>B: hello\n";
+    const { markdown } = buildExportMarkdown({
+      name: "Parent",
+      text: parentText,
+      lookup: lookupOf({ "Child Diagram": { text: childText } }),
+    });
+
+    const { diagrams, warnings } = parseImportMarkdown(markdown);
+    expect(warnings).toEqual([]);
+    expect(diagrams).toEqual([
+      { name: "Parent", text: parentText.trimEnd() },
+      { name: "Child Diagram", text: childText.trimEnd() },
+    ]);
+  });
 });

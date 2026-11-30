@@ -79,7 +79,7 @@ Every scenario below has at least one unit test.
 
 ### Task 2: Block diagram adapter
 
-- Status: Completed (2026-11-29) — `src/adapters/block.test.js` (25 tests), `src/model/types.test.js` (10), `src/adapters/registry.test.js` (10), `src/views/properties.test.js` (type selector: 7 enabled / 25 deferred) all green; full suite 22 files / 382 tests passing (2026-11-29)
+- Status: Completed (2026-11-29) — initial implementation suite: 22 files / 382 tests; the selector initially showed read-only types as disabled, then was updated to list only the 7 interactive types while retaining text rendering for other catalogued types.
 - Tests: `src/adapters/block.test.js` (new), `src/model/types.test.js` (extend), `src/adapters/index.js` (registry test in `block.test.js`)
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 
@@ -88,7 +88,7 @@ Every scenario below has at least one unit test.
 | 2.1 | Write failing tests — parse: `block-beta`/`block` headers (canonical render `block-beta`), `columns N` (recognized), blocks with shapes (`["Label"]`, `("Label")`, `(("Label"))`, `{"Label"}` …), `id:N` column spans, `space` pass-through, sections (`block:ID` … `end`), plain `a --> b` edges, `style` lines and unrecognized lines pass through byte-for-byte (one statement per line; multi-statement lines pass through as raw); `elements` = blocks + sections in source order with stable ids (blocks by their `id`; sections by their `block:` id) | block: parse | `npx vitest run src/adapters/block.test.js` | PASS (green) — 25 tests, 2026-11-29 |
 | 2.2 | Implement the parser + canonical renderer in `src/adapters/block.js` (stateful `parse`/`apply` over section regions, like the state adapter); labels stored unquoted, re-quoted on render; multi-statement lines pass through as raw | block: parse | `npx vitest run src/adapters/block.test.js` | PASS (green) — 2026-11-29 |
 | 2.3 | Write failing tests — ops: add block (generated `B{n}` id, uniquified), edit/rename block (label; renames also rewrite the incident plain edges), remove block (block line + incident plain edges), add section (nested group with one new block, generated id + uniquify), remove section (the whole region + incident plain edges), palette (block / section / sub-diagram chips), properties (block → ID + Label; section → ID), `locate` | block: ops | `npx vitest run src/adapters/block.test.js` | PASS (green) — 2026-11-29 |
-| 2.4 | Implement ops + palette + properties + `locate`; register the adapter in `src/adapters/index.js`; flip `block` in `src/model/types.js` to `interactive: true` (with `stub: "block-beta\n"`); type selector updated (7 enabled / 25 deferred) | block: ops | `npx vitest run src/adapters/block.test.js src/model/types.test.js` | PASS (green) — 2026-11-29 |
+| 2.4 | Implement ops + palette + properties + `locate`; register the adapter in `src/adapters/index.js`; flip `block` in `src/model/types.js` to `interactive: true` (with `stub: "block-beta\n"`); type selector includes Block among the interactive types | block: ops | `npx vitest run src/adapters/block.test.js src/model/types.test.js` | PASS (green) — 2026-11-29 |
 | 2.5 | Write failing tests — the registry confirms `block` registers interactively and the selector lists it; extend the type-catalog tests (7 interactive) | types: catalog | `npx vitest run src/model/types.test.js` | PASS (green) — 2026-11-29 |
 
 ### Task 3: Sub-diagram symbol — canvas strip + prompt flow
@@ -143,7 +143,7 @@ Every scenario below has at least one unit test.
 
 ### Task 7: Import (markdown)
 
-- Status: Completed (2026-11-29) — `src/model/markdown.test.js` (18 tests), `src/main.test.js` (49 tests), `src/shell.test.js` (11 tests), full suite 23 files / 457 tests passing (2026-11-29)
+- Status: Completed (2026-11-29) — latest `src/model/markdown.test.js` (19 tests), `src/main.test.js` (49 tests), `src/shell.test.js` (11 tests), full suite 23 files / 459 tests passing (2026-11-29)
 - Tests: `src/model/markdown.test.js` (extend), `src/main.test.js` (extend), `src/shell.test.js` (extend)
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 
@@ -156,13 +156,13 @@ Every scenario below has at least one unit test.
 
 ### Task 8: Verification + docs
 
-- Status: Completed (2026-11-29) — `npm test`: Test Files 23 passed (23), Tests 457 passed (457) (2026-11-29)
+- Status: Completed (2026-11-29) — latest follow-up verification: `npm test`, Test Files 23 passed (23), Tests 459 passed (459) (2026-11-29)
 - Tests: `npm test` (full suite; baseline was 328 tests in 21 files)
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 
 | Step | Action | Unit test(s) | Verification command | Expected |
 |---|---|---|---|---|
-| 8.1 | Run the full suite; if anything was broken, fix the regression or get approval before proceeding | npm test | `npm test` | PASS (green) — 2026-11-29: Test Files 23 passed (23), Tests 457 passed (457) |
+| 8.1 | Run the full suite; if anything was broken, fix the regression or get approval before proceeding | npm test | `npm test` | PASS (green) — 2026-11-29: latest follow-up Test Files 23 passed (23), Tests 459 passed (459) |
 | 8.2 | Set the feature document status to Approved (date), flip ADR-0004 to Accepted (date), update the PROJECT.md scope note from "draft" to the implemented state, and record the final suite result + date in this plan | — | — | docs current — 2026-11-29 |
 
 ## Definition of done

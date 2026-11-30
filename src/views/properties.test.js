@@ -24,21 +24,36 @@ function makeView(overrides = {}) {
 // ── type selector ────────────────────────────────────────────────────────
 
 describe("properties: type selector", () => {
-  it("lists all 32 v12 types", () => {
+  it("lists only the 7 interactive diagram types", () => {
     makeView();
     const select = host.querySelector('[data-role="type-selector"]');
     expect(select).not.toBeNull();
-    expect([...select.options]).toHaveLength(32);
+    expect([...select.options].map((option) => option.value).sort()).toEqual([
+      "block",
+      "class",
+      "er",
+      "flowchart",
+      "gitgraph",
+      "sequence",
+      "state",
+    ]);
   });
 
-  it("enables the 7 interactive types and disables the 25 deferred as coming soon", () => {
+  it("offers no read-only diagram type as a disabled option", () => {
     makeView();
     const options = [...host.querySelectorAll('[data-role="type-selector"] option')];
-    const enabled = options.filter((o) => !o.disabled);
-    const disabled = options.filter((o) => o.disabled);
-    expect(enabled).toHaveLength(7);
-    expect(disabled).toHaveLength(25);
-    expect(disabled.every((o) => o.textContent.toLowerCase().includes("coming soon"))).toBe(true);
+    expect(options).toHaveLength(7);
+    expect(options.every((option) => !option.disabled)).toBe(true);
+  });
+
+  it("shows the current type when it is render-only without adding it to the selector", () => {
+    makeView({ currentType: "gantt" });
+    const select = host.querySelector('[data-role="type-selector"]');
+    const status = host.querySelector('[data-role="current-type-status"]');
+
+    expect([...select.options].map((option) => option.value)).not.toContain("gantt");
+    expect(select.value).toBe("");
+    expect(status.textContent).toMatch(/Gantt.*read-only/i);
   });
 
   it("reflects the current diagram type", () => {
