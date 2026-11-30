@@ -3,7 +3,7 @@
 //
 // The keywords are the case-sensitive triggers verified against the real
 // mermaid 12.3.0 detector registry (`mermaid.detectType`). `interactive`
-// marks the Part 1 types with canvas editing; the rest render read-only.
+// marks types with canvas editing; the rest render read-only.
 // `builtin: false` (zenuml) means the 12.3 core no longer parses it, so the
 // app treats such text as unknown even though the docs still list it.
 
@@ -56,6 +56,7 @@ export const TYPES = [
     defaultDirection: "TB",
     stub: "erDiagram\n",
   },
+  { id: "block", label: "Block", keywords: ["block-beta", "block"], interactive: true, stub: "block-beta\n" },
   // ── Deferred: rendered by mermaid, read-only on the canvas ──────────
   {
     id: "gitgraph",
@@ -83,7 +84,6 @@ export const TYPES = [
   { id: "zenuml", label: "ZenUML", keywords: ["zenuml"], interactive: false, builtin: false },
   { id: "sankey", label: "Sankey", keywords: ["sankey-beta", "sankey"], interactive: false },
   { id: "xychart", label: "XY Chart", keywords: ["xychart-beta", "xychart"], interactive: false },
-  { id: "block", label: "Block", keywords: ["block-beta", "block"], interactive: true, stub: "block-beta\n" },
   { id: "packet", label: "Packet", keywords: ["packet"], interactive: false },
   { id: "kanban", label: "Kanban", keywords: ["kanban"], interactive: false },
   { id: "architecture", label: "Architecture", keywords: ["architecture"], interactive: false },

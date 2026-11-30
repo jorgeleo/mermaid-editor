@@ -46,7 +46,6 @@ export function createPropertiesView({
   const select = document.createElement("select");
   select.dataset.role = "type-selector";
   select.setAttribute("aria-label", "Diagram type");
-  select.title = "Diagram type";
   for (const entry of selectableTypes) {
     const option = document.createElement("option");
     option.value = entry.id;
@@ -61,7 +60,6 @@ export function createPropertiesView({
   const directionSelect = document.createElement("select");
   directionSelect.dataset.role = "direction-selector";
   directionSelect.setAttribute("aria-label", "Diagram direction");
-  directionSelect.title = "Diagram direction";
   directionRow.append(directionSelect);
 
   const typeStatus = document.createElement("p");

@@ -174,8 +174,10 @@ describe("flowchart: setLabel / setShape / setDirection", () => {
 // ── palette / properties / locate ────────────────────────────────────────
 
 describe("flowchart: palette and properties", () => {
-  it("offers a Node palette item", () => {
-    expect(a.palette().map((item) => item.op)).toContain("addNode");
+  it("offers each supported flowchart node shape", () => {
+    const nodes = a.palette().filter((item) => item.op === "addNode");
+    expect(nodes).toHaveLength(53);
+    expect(nodes.every((item) => item.args.shape && item.args.syntax === "expanded" && item.icon)).toBe(true);
   });
 
   it("offers label + shape for nodes and label for edges", () => {

@@ -9,6 +9,8 @@
 
 The feature's original "all types" scope spans mermaid v12.3's **32** diagram types. On 2026-11-25 the developer scoped the implementation to **Part 1**: the shared editor foundation plus the **6 structured types — flowchart, sequence, class, state, ER, GitGraph**. The remaining 26 types (pie, gantt, mindmap, C4, block, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml) **render read-only on the canvas**; their interactive editing is a deferred future feature. The feature document was updated to match.
 
+Current scope refinement (2026-11-29): Block is interactive and Git Graph is read-only. The six editable types are flowchart, sequence, class, state, ER, and Block; Git Graph remains detectable/renderable and supports direction changes. This current scope supersedes the original Part 1 list above.
+
 ## Test setup
 
 - Test command: `npx vitest run` — single file: `npx vitest run src/model/document.test.js`
@@ -44,7 +46,7 @@ The feature's original "all types" scope spans mermaid v12.3's **32** diagram ty
 | Dropping a palette item dispatches the add operation                       | Happy         | overlay: drop                       | 9      |
 | Dragging from node A onto node B dispatches connect                        | Happy         | overlay: connect                    | 9      |
 | Delete affordance dispatches the remove operation                          | Happy         | overlay: delete                     | 9      |
-| Type selector offers only the 7 interactive types; read-only types remain detectable and render-only when loaded from text | Edge | properties: type list | 10 (updated 2026-11-29) |
+| Type selector offers only the 6 interactive types; read-only types remain detectable and render-only when loaded from text | Edge | properties: type list | 10 (updated 2026-11-29) |
 | Type change → confirm → empty new diagram of the new type                  | Happy         | properties + main: type switch      | 10, 12 |
 | Library UI: save (with name, overwrite confirm), load, new, rename, delete | Happy         | library: flows                      | 11     |
 | Text edit re-renders the canvas (text → canvas sync)                       | Happy         | main: text→canvas                   | 12     |
@@ -52,7 +54,7 @@ The feature's original "all types" scope spans mermaid v12.3's **32** diagram ty
 | Canvas operation updates the text (canvas → text sync)                     | Happy         | main: canvas→text                   | 12     |
 | Flowchart: parses nodes with shapes, edges with labels, direction          | Happy         | flowchart: parse                    | 13     |
 | Flowchart: subgraph/click/classDef lines survive round-trip (pass-through) | Edge          | flowchart: pass-through             | 13     |
-| Flowchart: palette drop adds a node; duplicate id gets a unique suffix     | Happy/Edge    | flowchart: addNode                  | 13     |
+| Flowchart: palette lists all 53 expanded shapes; dropping one adds a node; duplicate id gets a unique suffix | Happy/Edge | flowchart: palette + addNode | 13 |
 | Flowchart: connect creates a labeled edge                                  | Happy         | flowchart: addEdge                  | 13     |
 | Flowchart: deleting a node also removes its incident edges                 | Edge          | flowchart: deleteNode               | 13     |
 | Flowchart: delete edge; set label / shape / direction                      | Happy         | flowchart: ops                      | 13     |

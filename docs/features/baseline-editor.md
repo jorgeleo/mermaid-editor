@@ -7,7 +7,7 @@
 
 Let users create and edit mermaid diagrams entirely in the browser: a visual canvas (drag-and-drop) plus an editable, highlighted text tab, always in sync, with a named local library of diagrams and an autosaved draft.
 
-This feature **is** the product baseline described in [Project](../PROJECT.md). Scope is **Part 1** (decided 2026-11-25): the shared editor foundation plus the **6 structured diagram types — flowchart, sequence, class, state, ER, GitGraph**. The Block feature later promoted a seventh type to interactive. The canvas renders the Mermaid types recognized by the pinned v12.3 library; the other 25 catalogued types remain **read-only on the canvas**. Their interactive editing is deferred. Everything after this (undo/redo, image export, performance work, repositioning, the deferred types) builds on the foundation.
+This feature **is** the product baseline described in [Project](../PROJECT.md). The current interactive set is **six structured diagram types — flowchart, sequence, class, state, ER, and Block**. Git Graph was initially part of the six Part 1 types, then moved to read-only in the 2026-11-29 refinement; it remains detectable and renderable from Mermaid text and supports direction changes. The canvas renders the Mermaid types recognized by the pinned v12.3 library; the other 26 catalogued types remain **read-only on the canvas**. Their interactive editing is deferred. Everything after this (undo/redo, image export, performance work, repositioning, the deferred types) builds on the foundation.
 
 Intended outcome: a new user opens the app, picks a diagram type, builds a diagram by dragging and property editing — or by typing in the text tab — saves it with a name, and copies the resulting mermaid, all without leaving the page.
 
@@ -16,20 +16,21 @@ Intended outcome: a new user opens the app, picks a diagram type, builds a diagr
 In scope:
 
 - Two tabs — visual canvas and mermaid text — kept in sync in both directions, per [Architecture](../ARCHITECTURE.md).
-- Interactive editing (palette, properties, overlay) is available for the 6 Part 1 types plus Block. The other 25 catalogued types render read-only when loaded from Mermaid text. *(Pin confirmed: 12.3.0 — v13 is alpha and ESM/bundler-only, incompatible with the no-build CDN approach; rejected.)*
-- The diagram type is a user-editable property in the top toolbar and determines the palette of draggable elements. The selector lists only the 7 interactive types; read-only types are omitted. *(Updated 2026-11-29.)*
-- A direction dropdown appears in the top toolbar for interactive types that support diagram layout direction; its choices and current value match the diagram's Mermaid syntax.
-- Canvas interactions for Part 1 types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
+- Interactive editing (palette, properties, overlay) is available for flowchart, sequence, class, state, ER, and Block. The other 26 catalogued types render read-only when loaded from Mermaid text. *(Pin confirmed: 12.3.0 — v13 is alpha and ESM/bundler-only, incompatible with the no-build CDN approach; rejected.)*
+- The right-hand palette lists every addable element supported by the active adapter. Flowchart exposes all 53 expanded Mermaid shapes and Block exposes all 12 shapes supported by its adapter, each as its own draggable item. Every item has a matching icon and palette items are spaced 5 px apart. See the [Mermaid flowchart shape reference](https://mermaid.js.org/syntax/flowchart.html).
+- The diagram type is a user-editable property in the top toolbar and determines the palette of draggable elements. The unlabeled selector lists only the six interactive types; read-only types are omitted.
+- An unlabeled direction dropdown is always visible in the top toolbar. It is enabled when the current type supports direction and disabled otherwise; its choices and current value match the diagram's Mermaid syntax. Git Graph supports direction even though its canvas editing is read-only.
+- Canvas interactions for the six interactive types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
 - Properties panel: element-level properties (labels, shapes/styles, edge labels/kinds where applicable). The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
 - Text tab: CodeMirror 5.65.21 with syntax highlighting, loaded from a CDN without a build; highlighting via a small in-repo mermaid stream mode. *(Confirmed — [ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted.)*
-- Invalid text: error banner in the text tab; the canvas keeps the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
+- Invalid text: one-line error banner below the properties panel; the canvas keeps the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
 - localStorage: a named library (save, load, new, rename, delete) plus autosave of the currently open diagram as a draft, so a refresh never loses work. *(Confirmed.)*
 - Versioned persistence payload; storage failure degrades to in-memory plus a warning. *(Confirmed — project constraint.)*
 - The app works by opening `index.html` with both external libraries from a CDN; no backend, no telemetry.
 
 Out of scope (baseline):
 
-- **Interactive canvas editing of the 25 deferred types** (pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml) — a future feature; they render read-only on the canvas when loaded from text.
+- **Interactive canvas editing of the 26 read-only types** (Git Graph, pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml) — a future feature; they render read-only on the canvas when loaded from text.
 - Undo/redo (open at project level).
 - Image export (PNG/SVG) (open at project level).
 - Node repositioning (per-type decision, open — the baseline ships without it).
@@ -46,25 +47,26 @@ Rules, workflows, and important edge cases:
 - **Refresh** — restores the last-open diagram (autosaved draft); the library lists named diagrams for loading.
 - **Storage unavailable / quota exceeded** — warn; continue in memory; named saves fail with a visible error.
 - **Saving over an existing name** — confirm before overwriting. *(Proposed.)*
-- **Per-type interaction mapping** — the confirmed interaction set (add/select/connect/delete) is a general model; types without edges (GitGraph: operations, no connect) expose a per-type subset. Defined per type in the implementation plan.
-- **Read-only mode** — a deferred type present in the text renders on the canvas but exposes no palette, no overlay gestures, and no element properties; the text tab remains fully editable.
+- **Per-type interaction mapping** — the confirmed interaction set (add/select/connect/delete) is a general model; each interactive type may expose a per-type subset. Defined per type in the implementation plan.
+- **Read-only mode** — a read-only type present in the text renders on the canvas but exposes no palette, no overlay gestures, and no element properties; the text tab remains fully editable. A read-only type may still expose the direction dropdown when its Mermaid syntax supports direction.
 
 ## Acceptance criteria
 
 - [ ] Opening the app renders both tabs and an empty, ready-to-edit new diagram.
 - [ ] Clear resets an interactive diagram to its valid empty stub and updates the text and canvas together.
-- [ ] Changing the toolbar direction updates the Mermaid text and rendered layout for each interactive type that supports direction.
+- [ ] The direction dropdown remains visible; it updates Mermaid text and rendered layout for types that support direction and is disabled for types that do not.
+- [x] The right-hand palette lists every addable element supported by the active type, with a matching icon and 5 px spacing between draggable items. Flowchart lists all 53 expanded Mermaid shapes; Block lists all 12 supported shapes.
 - [ ] Dragging an element from the palette onto the canvas makes it appear in the rendered diagram and in the text — for every Part 1 type.
 - [ ] Selecting an element shows its properties in the panel; editing a property updates the text and the render live.
 - [ ] Dragging to connect two elements creates an edge/relationship in both views, where the type has relationships.
 - [ ] Deleting an element removes it and its connections in both views.
 - [ ] Editing the text — including retyping the diagram — re-renders the canvas live.
-- [ ] Typing invalid mermaid shows an error banner in the text tab; the canvas keeps the last good diagram; fixing the text resumes sync.
+- [ ] Typing invalid mermaid shows an error banner below the properties panel; the canvas keeps the last good diagram; fixing the text resumes sync.
 - [ ] Switching the diagram type asks for confirmation, then starts an empty diagram of the new type.
 - [ ] Saving with a name stores the diagram in the library; loading, renaming, and deleting all work; the library survives a refresh.
 - [ ] Refreshing mid-edit restores the in-progress diagram (autosaved draft) — no work lost.
 - [ ] A deferred type in the text renders on the canvas read-only (no palette, no overlay gestures).
-- [ ] Every item above holds for all 6 Part 1 types; the rendering items hold for all 32 types.
+- [ ] Every item above holds for all six interactive types; the rendering items hold for all 32 catalogued types.
 
 ## Constraints
 
@@ -82,7 +84,7 @@ Rules, workflows, and important edge cases:
 - Data/configuration migration: first version of the localStorage payload — no migration needed; include a version field for future changes.
 - Rollout: static files to the hosting target — *open at project level (target not yet chosen)*.
 - Monitoring/rollback: none — stateless static site; rollback = republishing the previous static files; user content lives in their own browser and is unaffected.
-- Open questions: per-type property sets for the 6 Part 1 types (defined in the plan — confirm per type); the deferred-types feature (26 types); repositioning semantics (later version); distribution target.
+- Open questions: per-type property sets for the six interactive types (defined in the plan — confirm per type); the deferred-types feature (26 types); repositioning semantics (later version); distribution target.
 
 ## Implementation plan
 

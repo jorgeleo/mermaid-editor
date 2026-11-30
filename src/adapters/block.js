@@ -39,6 +39,20 @@ const BRACKETS = [
   ["{{", "}}", "hexagon"],
   ["{", "}", "diamond"],
 ];
+const PALETTE_SHAPES = [
+  ["rect", "Rectangle"],
+  ["rounded", "Rounded rectangle"],
+  ["stadium", "Stadium"],
+  ["circle", "Circle"],
+  ["doublecircle", "Double circle"],
+  ["diamond", "Diamond"],
+  ["hexagon", "Hexagon"],
+  ["parallelogram", "Parallelogram"],
+  ["trapezoid", "Trapezoid"],
+  ["subroutine", "Subroutine"],
+  ["cylinder", "Cylinder"],
+  ["flag", "Flag"],
+];
 
 // An id: identifier characters, optionally dotted. The same conservative
 // subset as the other adapters keeps everything else raw.
@@ -337,15 +351,20 @@ function apply(text, op) {
         const label = op.label != null && String(op.label).trim() !== ""
           ? String(op.label).trim()
           : null;
+        const requestedShape = op.shape ?? (label ? "rect" : null);
+        let shapePair = BRACKETS.find(([, , shape]) => shape === requestedShape);
+        if (!shapePair && label) shapePair = BRACKETS.find(([, , shape]) => shape === "rect");
+        const shape = shapePair?.[2] ?? null;
+        const nodeLabel = shape ? label ?? id : null;
         const span = op.span != null && String(op.span).trim() !== ""
           ? parseInt(String(op.span), 10)
           : null;
-        const content = label
-          ? `  ${id}["${label}"]${span != null ? `:${span}` : ""}`
+        const content = shapePair
+          ? `  ${id}${shapePair[0]}"${nodeLabel}"${shapePair[1]}${span != null ? `:${span}` : ""}`
           : `  ${id}${span != null ? `:${span}` : ""}`;
         next = [
           ...next,
-          synthEntry(content, { kind: "block", id, shape: label ? "rect" : null, label, span }),
+          synthEntry(content, { kind: "block", id, shape, label: nodeLabel, span }),
         ];
         changed = true;
         break;
@@ -527,7 +546,13 @@ function apply(text, op) {
 /** Palette items offered for block diagrams. */
 function palette() {
   return [
-    { op: "addOperation", kind: "block", label: "Block" },
+    ...PALETTE_SHAPES.map(([shape, label]) => ({
+      op: "addOperation",
+      kind: "block",
+      label,
+      icon: shape,
+      args: { shape, label: "Block" },
+    })),
     { op: "addOperation", kind: "section", label: "Section" },
     { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];

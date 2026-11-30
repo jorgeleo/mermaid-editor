@@ -222,9 +222,23 @@ describe("block: ops", () => {
     );
   });
 
-  it("offers block, section, and sub-diagram chips as the last palette items", () => {
+  it("offers every supported block shape, a section, and a sub-diagram", () => {
     const items = a.palette();
-    expect(items.map((i) => i.kind)).toEqual(["block", "section", "subDiagram"]);
+    expect(items.filter((i) => i.kind === "block").map((i) => i.args.shape)).toEqual([
+      "rect",
+      "rounded",
+      "stadium",
+      "circle",
+      "doublecircle",
+      "diamond",
+      "hexagon",
+      "parallelogram",
+      "trapezoid",
+      "subroutine",
+      "cylinder",
+      "flag",
+    ]);
+    expect(items.slice(-2).map((i) => i.kind)).toEqual(["section", "subDiagram"]);
   });
 
   it("gives a block an ID and a Label field; a section only an ID", () => {
@@ -263,7 +277,7 @@ describe("block: registry", () => {
     const caps = capabilities("block");
     expect(caps.interactive).toBe(true);
     expect(caps.adapter).toBe(a);
-    expect(caps.palette).toHaveLength(3);
+    expect(caps.palette).toHaveLength(14);
   });
 
   it("leaves deferred catalog types read-only", () => {

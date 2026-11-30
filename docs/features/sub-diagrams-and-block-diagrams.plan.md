@@ -7,13 +7,13 @@
 
 ## Scope note (why this batch)
 
-The [Baseline Editor](baseline-editor.md) shipped the shared editor foundation plus the 6 structured Part 1 types. This feature extends that foundation in three ways:
+The [Baseline Editor](baseline-editor.md) originally shipped the shared editor foundation plus the 6 structured Part 1 types. This feature extends that foundation in three ways:
 
 1. **Block diagram as a 7th interactive type** — `block` moves from the read-only deferred list to the interactive Part 1 set (same treatment: palette, canvas overlay, properties, `locate`). Purpose: layout diagrams (architecture/system layouts).
 2. **Sub-diagram references in every supported diagram** — a new shared contract ([ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted): a comment line `%% sub-diagram: "<name>"` in the canonical mermaid text, recognized and round-tripped by every adapter, with a draggable "Sub-diagram" palette item and a square symbol on the canvas for each reference.
 3. **The workflow around it** — a product header (`Mermaid Sketcher - <diagram name>`), a top toolbar with the interactive type selector and `New` / `Save` / `Import` / `Export` / `Library` controls, a right-hand palette + properties sidebar, and the library as a modal. Export produces one markdown document (parent block + recursively linked sub-diagram sections, copy to clipboard); import parses an `.md` file (heading + ` ```mermaid ` fence per diagram) into 1 library diagram per name, with overwrite confirmation.
 
-The 25 remaining deferred types stay read-only. No new runtime dependencies.
+Current scope refinement (2026-11-29): the selector now offers six editable types: flowchart, sequence, class, state, ER, and Block. Git Graph moved to the read-only set while remaining Mermaid-detectable and direction-aware. The total read-only set is 26 types. No new runtime dependencies.
 
 ## Test setup
 
@@ -28,11 +28,11 @@ Every scenario below has at least one unit test.
 
 | Scenario | Type | Test | Task |
 |---|---|---|---|
-| `block` in the selector as interactive (7 total); other types unchanged | Happy | properties: type list; types: catalog | 2 |
+| `block` in the selector as interactive (6 total); other types, including Git Graph, remain read-only | Happy | properties: type list; types: catalog | 2 |
 | Block parses header (`block-beta`/`block`), columns, blocks with shapes and spans, `space`, sections (`block:ID … end`), plain `a --> b` edges | Happy | block: parse | 2 |
 | Block round-trips unrecognized lines byte-for-byte (style lines, arrow shapes, sub-diagram comments, anything else) | Edge | block: pass-through | 2 |
 | Block add block (generated `B{n}` id, uniquify), edit/rename block label, remove block (removes its incident edges), add section (nested group with one new block) | Happy/Edge | block: ops | 2 |
-| Block palette (block / section / sub-diagram chips) + properties panel (block label, section id) + `locate` | Happy | block: ops | 2 |
+| Block palette (12 shapes / section / sub-diagram, each iconified) + properties panel (block label, section id) + `locate` | Happy | block: ops | 2 |
 | Sub-diagram references are parsed, listed, round-tripped byte-for-byte by every adapter (empty name tolerated) | Happy/Edge | line: sub-diagram | 1 |
 | Every interactive adapter offers the "Sub-diagram" palette chip; drop appends the reference line | Happy | per-adapter palette + apply | 1, 2, 3 |
 | Symbol strip renders one square per reference; removing the line removes the symbol | Happy/Edge | canvas: symbols | 3 |
@@ -79,7 +79,7 @@ Every scenario below has at least one unit test.
 
 ### Task 2: Block diagram adapter
 
-- Status: Completed (2026-11-29) — initial implementation suite: 22 files / 382 tests; the selector initially showed read-only types as disabled, then was updated to list only the 7 interactive types while retaining text rendering for other catalogued types.
+- Status: Completed (2026-11-29) — initial implementation suite: 22 files / 382 tests; the selector initially showed read-only types as disabled, then listed the 7 types interactive at that time. Current scope refinement removes Git Graph from that list, leaving six interactive types.
 - Tests: `src/adapters/block.test.js` (new), `src/model/types.test.js` (extend), `src/adapters/index.js` (registry test in `block.test.js`)
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 

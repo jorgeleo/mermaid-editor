@@ -112,14 +112,14 @@ export function createApp({
 
   const canvasHost = root.querySelector('[data-role="canvas-host"]');
   const textHost = root.querySelector('[data-role="text-host"]');
-  const textBanner = root.querySelector('[data-tab-panel="text"] [data-role="error-banner"]');
+  const errorBanner = root.querySelector('[data-panel="sidebar"] [data-role="error-banner"]');
   const palettePanel = root.querySelector('[data-panel="palette"]');
   const propertiesPanel = root.querySelector('[data-panel="properties"]');
   const modalBody = root.querySelector('[data-role="modal-body"]');
 
   let currentType = document.type;
 
-  const text = createTextView({ CodeMirror, host: textHost, banner: textBanner, model: document });
+  const text = createTextView({ CodeMirror, host: textHost, banner: errorBanner, model: document });
   for (const [tab, button] of shell.tabButtons) {
     button.addEventListener("click", () => {
       text.flush();

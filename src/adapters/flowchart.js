@@ -33,7 +33,67 @@ const BRACKETS = [
   ["{", "}", "diamond"],
 ];
 
-const SHAPES = Object.fromEntries(BRACKETS.map(([, , shape]) => [shape, shape]));
+// Mermaid 12.3's expanded flowchart shape vocabulary (the short names in
+// Mermaid's syntax reference). Older bracket shapes remain accepted too.
+const FLOWCHART_SHAPES = [
+  ["bang", "Bang"],
+  ["browser", "Browser"],
+  ["bucket", "Bucket"],
+  ["notch-rect", "Card"],
+  ["cloud", "Cloud"],
+  ["hourglass", "Collate"],
+  ["bolt", "Communication link"],
+  ["brace", "Comment"],
+  ["brace-r", "Comment right"],
+  ["braces", "Comment with braces"],
+  ["console", "Console"],
+  ["lean-r", "Input / output"],
+  ["lean-l", "Reverse input / output"],
+  ["datastore", "Data store"],
+  ["cyl", "Database"],
+  ["diam", "Decision"],
+  ["delay", "Delay"],
+  ["h-cyl", "Direct access storage"],
+  ["lin-cyl", "Disk storage"],
+  ["curv-trap", "Display"],
+  ["div-rect", "Divided process"],
+  ["doc", "Document"],
+  ["rounded", "Event"],
+  ["tri", "Extract"],
+  ["folder", "Folder"],
+  ["fork", "Fork / join"],
+  ["win-pane", "Internal storage"],
+  ["f-circ", "Junction"],
+  ["lin-doc", "Lined document"],
+  ["lin-rect", "Lined process"],
+  ["notch-pent", "Loop limit"],
+  ["flip-tri", "Manual file"],
+  ["sl-rect", "Manual input"],
+  ["trap-t", "Manual operation"],
+  ["docs", "Multiple documents"],
+  ["st-rect", "Multiple processes"],
+  ["odd", "Odd shape"],
+  ["flag", "Paper tape"],
+  ["person", "Person"],
+  ["hex", "Prepare conditional"],
+  ["trap-b", "Priority action"],
+  ["rect", "Process"],
+  ["circle", "Start"],
+  ["sm-circ", "Small start"],
+  ["dbl-circ", "Stop"],
+  ["fr-circ", "Framed stop"],
+  ["bow-rect", "Stored data"],
+  ["fr-rect", "Subprocess"],
+  ["cross-circ", "Summary"],
+  ["tag-doc", "Tagged document"],
+  ["tag-rect", "Tagged process"],
+  ["stadium", "Terminal point"],
+  ["text", "Text block"],
+];
+const SHAPES = Object.fromEntries([
+  ...BRACKETS.map(([, , shape]) => [shape, shape]),
+  ...FLOWCHART_SHAPES.map(([shape]) => [shape, shape]),
+]);
 
 // Link tokens, longest first so `-.->` wins over `-`.
 const ARROWS = [
@@ -92,6 +152,27 @@ function parseLine(trimmed) {
     return { kind: "header", keyword: header[1], rest: header[2] + (header[3] ?? "") };
   }
 
+  const expandedNode = line.match(
+    /^([A-Za-z0-9_-]+)@\{\s*shape\s*:\s*([a-z][\w-]*)(?:\s*,\s*label\s*:\s*("(?:\\.|[^"\\])*"))?\s*\}$/
+  );
+  if (expandedNode && SHAPES[expandedNode[2]]) {
+    let label = null;
+    if (expandedNode[3]) {
+      try {
+        label = JSON.parse(expandedNode[3]);
+      } catch {
+        return null;
+      }
+    }
+    return {
+      kind: "node",
+      id: expandedNode[1],
+      shape: expandedNode[2],
+      label,
+      syntax: "expanded",
+    };
+  }
+
   const from = parseEndpoint(line);
   if (from) {
     const after = from.rest.trim();
@@ -128,6 +209,21 @@ function renderEndpoint({ id, shape, label }) {
   return `${id}${pair[0]}${label}${pair[1]}`;
 }
 
+function renderExpandedEndpoint({ id, shape, label }) {
+  const shapeName = SHAPES[shape] ? shape : "rect";
+  return `${id}@{ shape: ${shapeName}, label: ${JSON.stringify(label ?? id)} }`;
+}
+
+function renderNode(entry) {
+  if (
+    entry.syntax === "expanded" ||
+    (entry.shape && !BRACKETS.some(([, , shape]) => shape === entry.shape))
+  ) {
+    return renderExpandedEndpoint(entry);
+  }
+  return renderEndpoint(entry);
+}
+
 function renderEdgeLabel(arrow, label) {
   return label ? `${arrow}|${label}|` : arrow;
 }
@@ -138,7 +234,7 @@ function render(entry) {
     case "header":
       return `${pad}${entry.keyword} ${entry.rest}`;
     case "node":
-      return `${pad}${renderEndpoint(entry)}`;
+      return `${pad}${renderNode(entry)}`;
     case "edge":
       return `${pad}${renderEndpoint(entry.from)} ${renderEdgeLabel(entry.arrow, entry.label)} ${renderEndpoint(entry.to)}`;
     default:
@@ -175,9 +271,13 @@ function parse(text) {
   const upsertNode = (endpoint, index) => {
     const existing = nodes.get(endpoint.id);
     if (existing) {
-      // First non-null declaration wins (later references do not override).
-      if (existing.shape === null && endpoint.shape) existing.shape = endpoint.shape;
-      if (existing.label === null && endpoint.label) existing.label = endpoint.label;
+      // Explicit declarations override endpoint references; among references,
+      // the first non-null shape and label win.
+      const explicit = endpoint.kind === "node";
+      if (endpoint.shape && (explicit || existing.shape === null)) existing.shape = endpoint.shape;
+      if (endpoint.label != null && (explicit || existing.label === null)) existing.label = endpoint.label;
+      if (endpoint.syntax) existing.syntax = endpoint.syntax;
+      if (explicit) existing.declared = true;
       return;
     }
     const node = {
@@ -185,6 +285,8 @@ function parse(text) {
       kind: "node",
       shape: endpoint.shape ?? null,
       label: endpoint.label ?? null,
+      syntax: endpoint.syntax ?? null,
+      declared: endpoint.kind === "node",
       line: index,
     };
     nodes.set(endpoint.id, node);
@@ -275,14 +377,21 @@ function apply(text, op) {
     case "addNode": {
       let id = op.id ?? generateNodeId(entries);
       id = uniquifyId(id, entries);
+      const shape = op.shape ?? null;
+      const label = op.label ?? null;
+      const syntax = op.syntax === "expanded" || (
+        shape && !BRACKETS.some(([, , supported]) => supported === shape)
+      ) ? "expanded" : null;
+      const node = { id, shape, label, syntax };
       next = insertAfter(
         next,
         next.length - 1,
-        synthEntry(next.length, renderEndpoint({ id, shape: op.shape ?? null, label: op.label ?? null }), {
+        synthEntry(next.length, renderNode(node), {
           kind: "node",
           id,
-          shape: op.shape ?? null,
-          label: op.label ?? null,
+          shape,
+          label,
+          syntax,
         })
       );
       changed = true;
@@ -420,11 +529,45 @@ function apply(text, op) {
     case "setShape": {
       const id = op.id;
       const shape = op.shape ?? "rect";
-      if (!id) break;
+      if (!id || !SHAPES[shape]) break;
+      const usesExpandedSyntax = !BRACKETS.some(([, , supported]) => supported === shape);
+      const hasDeclaration = next.some((entry) => entry.kind === "node" && entry.id === id);
+      const declarationLabel = next.find((entry) => entry.kind === "node" && entry.id === id)?.label;
+      const endpointLabel = next
+        .filter((entry) => entry.kind === "edge")
+        .flatMap((entry) => [entry.from, entry.to])
+        .find((candidate) => candidate.id === id)?.label;
+      const label = declarationLabel ?? endpointLabel ?? id;
+
+      if (usesExpandedSyntax && !hasDeclaration) {
+        const node = { id, shape, label, syntax: "expanded" };
+        next = next.map((entry) => {
+          if (entry.kind !== "edge") return entry;
+          return {
+            ...entry,
+            from: entry.from.id === id ? { ...entry.from, shape: null, label: null } : entry.from,
+            to: entry.to.id === id ? { ...entry.to, shape: null, label: null } : entry.to,
+          };
+        });
+        next.push(synthEntry(next.length, renderNode(node), {
+          kind: "node",
+          id,
+          shape,
+          label,
+          syntax: "expanded",
+        }));
+        changed = true;
+        break;
+      }
+
       next = next.map((entry) => {
         if (entry.kind === "node" && entry.id === id) {
           changed = true;
-          return { ...entry, shape };
+          return {
+            ...entry,
+            shape,
+            ...(usesExpandedSyntax ? { syntax: "expanded", label: entry.label ?? label } : {}),
+          };
         }
         if (entry.kind === "edge") {
           const hit = entry.from.id === id || entry.to.id === id;
@@ -432,8 +575,12 @@ function apply(text, op) {
           changed = true;
           return {
             ...entry,
-            from: entry.from.id === id ? { ...entry.from, shape } : entry.from,
-            to: entry.to.id === id ? { ...entry.to, shape } : entry.to,
+            from: entry.from.id === id
+              ? { ...entry.from, shape: usesExpandedSyntax ? null : shape, label: usesExpandedSyntax ? null : entry.from.label }
+              : entry.from,
+            to: entry.to.id === id
+              ? { ...entry.to, shape: usesExpandedSyntax ? null : shape, label: usesExpandedSyntax ? null : entry.to.label }
+              : entry.to,
           };
         }
         return entry;
@@ -499,7 +646,12 @@ function apply(text, op) {
 /** Palette items offered on the left rail for flowcharts. */
 function palette() {
   return [
-    { op: "addNode", label: "Node" },
+    ...FLOWCHART_SHAPES.map(([shape, label]) => ({
+      op: "addNode",
+      label,
+      icon: shape,
+      args: { shape, label: "Node", syntax: "expanded" },
+    })),
     { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }

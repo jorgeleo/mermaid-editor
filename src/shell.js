@@ -79,10 +79,8 @@ export function createShell(root) {
 
   // ── main editing area ────────────────────────────────────────────────
   const canvasPanel = el("section", { class: "tab-panel", dataset: { tabPanel: "canvas" } },
-    el("div", { class: "error-banner hidden", dataset: { role: "error-banner" } }),
     el("div", { class: "canvas-host", dataset: { role: "canvas-host" } }));
   const textPanel = el("section", { class: "tab-panel hidden", dataset: { tabPanel: "text" } },
-    el("div", { class: "error-banner hidden", dataset: { role: "error-banner" } }),
     el("div", { class: "text-host", dataset: { role: "text-host" } }));
 
   // ── right-hand sidebar (palette + properties in one aside) ───────────
@@ -91,7 +89,12 @@ export function createShell(root) {
     el("h2", {}, "Elements"));
   const properties = el("div", { class: "panel properties", dataset: { panel: "properties" } },
     el("h2", {}, "Properties"));
-  sidebar.append(palette, properties);
+  const errorBanner = el("div", {
+    class: "error-banner hidden",
+    role: "alert",
+    dataset: { role: "error-banner" },
+  });
+  sidebar.append(palette, properties, errorBanner);
 
   // ── library modal (hidden until the Library button is clicked) ────────
   const modalBody = el("div", { class: "modal__body", dataset: { role: "modal-body" } });

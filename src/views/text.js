@@ -79,11 +79,14 @@ export function createTextView({ CodeMirror, host, banner, model, debounceMs = 3
       if (editor.getValue() !== model.text) model.setText(editor.getValue());
     },
     showBanner(message) {
-      banner.textContent = String(message);
+      const text = String(message);
+      banner.textContent = text;
+      banner.title = text;
       banner.classList.remove("hidden");
     },
     hideBanner() {
       banner.textContent = "";
+      banner.removeAttribute("title");
       banner.classList.add("hidden");
     },
     dispose() {

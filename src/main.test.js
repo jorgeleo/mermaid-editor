@@ -286,7 +286,7 @@ describe("app: text → canvas loop", () => {
     vi.useFakeTimers();
     const app = makeApp({ document: new Document({ text: "flowchart TD\nbox A\nbox B" }) });
     await app.ready;
-    const banner = root.querySelector('[data-tab-panel="text"] [data-role="error-banner"]');
+    const banner = root.querySelector('[data-panel="sidebar"] [data-role="error-banner"]');
 
     app.text.editor.simulateInput("flowchart TD\nBROKEN box");
     await vi.runAllTimersAsync();

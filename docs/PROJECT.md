@@ -14,8 +14,8 @@ The editor runs entirely client-side in plain JavaScript. There is no backend.
   - Work in progress survives page refreshes (browser autosave).
   - Diagrams can be saved with a name and reloaded from the user's browser (a personal library).
 - Current scope:
-  - The canvas renders all mermaid diagram types. Interactive canvas editing ships for the 7 structured types — flowchart, sequence, class, state, ER, GitGraph, Block (the baseline, Part 1 + Block); the remaining 25 types render read-only on the canvas and their editing is deferred. *(Implemented 2026-11-29 — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) — promotes `block` to an interactive type (7 total), adds sub-diagram references in every supported diagram, export/import as markdown, a top toolbar (New/Save/Import/Export/Library) and a right-hand palette/properties sidebar with the library as a modal.)*
-  - The page header shows `Mermaid Sketcher - <diagram name>`; the top toolbar holds the diagram-type selector and editing actions. The selector lists only the 7 interactive types; read-only types still render when loaded from Mermaid text.
+  - The canvas renders the Mermaid diagram types recognized by the pinned library. Interactive canvas editing is available for six types: flowchart, sequence, class, state, ER, and Block. The other 26 catalogued types, including Git Graph, render read-only. *(Implemented 2026-11-29 — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md); refined 2026-11-29 to move Git Graph to read-only.)*
+  - The page header shows `Mermaid Sketcher - <diagram name>`; the top toolbar holds unlabeled diagram-type and direction dropdowns plus editing actions. The type selector lists only the six interactive types. The direction dropdown is always visible and is disabled for types without direction support.
   - Two tabs: the visual canvas and the editable mermaid text.
   - Browser-only, zero npm dependencies, no build step; Mermaid and CodeMirror are loaded from pinned CDN versions.
 - Explicit non-goals:
@@ -62,7 +62,7 @@ Invariant: the canvas never blanks or shows a broken state because of an invalid
 
 ## Open questions
 
-- **The 25 deferred types** (pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml): what counts as a draggable/editable *element* for each is not yet specified. Each needs a per-type mapping before a feature for it can be planned; they render read-only on the canvas until then. The 6 Part 1 types are defined in the [Baseline Editor](features/baseline-editor.md) plan; `block` (the 7th) is defined in the [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) plan.
+- **The 26 read-only types** (Git Graph, pie, gantt, mindmap, C4, swimlanes, sankey, xy, kanban, packet, architecture, radar, timeline, userjourney, quadrant, requirement, usecase, treemap, venn, ishikawa, wardley, cynefin, treeview, eventmodeling, agentflow, zenuml): what counts as a draggable/editable *element* for each is not yet specified. Each needs a per-type mapping before a feature for it can be planned. Git Graph remains detectable and renderable from Mermaid text; its direction control remains available.
 - **Undo/redo:** assumed expected in a drag-and-drop editor, but the scope (per-operation? depth? shortcuts?) is not defined.
 - **Image export:** should exporting the rendered diagram as PNG/SVG be in scope?
 - **Performance target:** no concrete target for very large diagrams (element counts, re-render behavior) yet.

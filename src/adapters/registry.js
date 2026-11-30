@@ -6,11 +6,10 @@
 // result — keeping type-specific behavior inside the adapter modules
 // (coding rule, task 7.5).
 //
-// Interactivity rule (Part 1 scope): a type is interactive only when an
-// adapter is registered for it AND the v12 catalog marks it Part 1.
-// Deferred types (26 of the 32) and unknown types therefore always report
-// read-only, even if an adapter is present — the canvas renders them but
-// exposes no palette or gestures.
+// Interactivity rule: a type is interactive only when an adapter is
+// registered for it AND the v12 catalog marks it interactive. Read-only
+// types and unknown types therefore report read-only even if an adapter is
+// present — the canvas renders them but exposes no palette or gestures.
 
 import { TYPES } from "../model/types.js";
 

@@ -1,6 +1,6 @@
 // App-side adapter registration: import this module for the side effect of
 // registering every available adapter. Types without an adapter here stay
-// read-only via the registry's interactivity rule (Part 1 scope).
+// read-only via the registry's interactivity rule.
 
 import { registerAdapter } from "./registry.js";
 import { flowchartAdapter } from "./flowchart.js";
