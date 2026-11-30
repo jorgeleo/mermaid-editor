@@ -9,11 +9,12 @@
 - **Layout (as implemented — Part 1 of the Baseline Editor):**
 
 ```
-index.html          Entry point: tabs (canvas / text), palette, properties panel
+index.html          Entry point: Mermaid Sketcher header, toolbar, canvas/text tabs
+src/styles.css      Header, tabs, canvas and full-height sidebar layout
 src/main.js         Bootstrap: mermaid init, view wiring, persistence
 src/libs/           Shims for the external libraries (mermaid, CodeMirror) — the only import path to them
 src/model/          Document model (mermaid text, diagram type) + persistence
-src/views/          Canvas, text, palette, and properties-panel views
+src/views/          Canvas, text, palette, toolbar type selector, and properties panel
 src/adapters/       One module per diagram type (text ↔ canvas)
 vendor/             Optionally vendored copies of the libraries
 package.json        Dev only: vitest + happy-dom (ADR-0003) — never shipped
@@ -36,7 +37,7 @@ src/**/*.test.js    Unit tests (colocated with the code)
 |---|---|---|---|
 | Whole app | Manual smoke: open the app, create a diagram via drag-and-drop, edit the text, refresh to confirm autosave | Open `index.html` (or any static server) in a modern browser | No — manual sweep pending (task 19 of the [Baseline Editor plan](features/baseline-editor.plan.md)) |
 | Text ↔ canvas sync | Bidirectional: canvas edits appear in the text tab; text edits re-render the canvas; invalid text shows the error banner and keeps the last good diagram | Manual browser check of both directions | No — covered by `main.test.js` unit tests; manual check pending (task 19) |
-| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | Yes — 23 files, 459 tests, all green (2026-11-29) |
+| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | Yes — 23 files, 464 tests, all green (2026-11-29) |
 | Syntax / lint | None yet — a linter would be another dev-only tool; open | — | Open |
 
 ## Security and privacy practices

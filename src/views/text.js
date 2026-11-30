@@ -67,6 +67,11 @@ export function createTextView({ CodeMirror, host, banner, model, debounceMs = 3
   return {
     editor,
     applyExternalText,
+    /** Refresh from the canonical model and recalculate editor geometry. */
+    refresh() {
+      applyExternalText(model.text);
+      editor.refresh?.();
+    },
     /** Force the editor content into the model now (e.g. before a tab switch). */
     flush() {
       clearTimeout(pending);

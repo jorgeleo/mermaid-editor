@@ -380,12 +380,13 @@ describe("gitgraph: locate", () => {
 describe("gitgraph: registry", () => {
   beforeEach(() => clearRegistry());
 
-  it("is interactive in the registry once registered", () => {
+  it("remains registered for read-only GitGraph diagrams", () => {
     registerAdapter(a);
     const caps = capabilities("gitgraph");
-    expect(caps.interactive).toBe(true);
+    expect(caps.interactive).toBe(false);
+    expect(caps.readOnly).toBe(true);
     expect(caps.adapter).toBe(a);
-    expect(caps.palette).toHaveLength(6);
+    expect(caps.palette).toEqual([]);
   });
 
   it("leaves deferred catalog types read-only", () => {

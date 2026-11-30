@@ -11,7 +11,7 @@ The [Baseline Editor](baseline-editor.md) shipped the shared editor foundation p
 
 1. **Block diagram as a 7th interactive type** — `block` moves from the read-only deferred list to the interactive Part 1 set (same treatment: palette, canvas overlay, properties, `locate`). Purpose: layout diagrams (architecture/system layouts).
 2. **Sub-diagram references in every supported diagram** — a new shared contract ([ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted): a comment line `%% sub-diagram: "<name>"` in the canonical mermaid text, recognized and round-tripped by every adapter, with a draggable "Sub-diagram" palette item and a square symbol on the canvas for each reference.
-3. **The workflow around it** — a top toolbar (`New` / `Save` / `Import` / `Export` / `Library`), a right-hand palette + properties sidebar, and the library as a modal. Export produces one markdown document (parent block + recursively linked sub-diagram sections, copy to clipboard); import parses an `.md` file (heading + ` ```mermaid ` fence per diagram) into 1 library diagram per name, with overwrite confirmation.
+3. **The workflow around it** — a product header (`Mermaid Sketcher - <diagram name>`), a top toolbar with the interactive type selector and `New` / `Save` / `Import` / `Export` / `Library` controls, a right-hand palette + properties sidebar, and the library as a modal. Export produces one markdown document (parent block + recursively linked sub-diagram sections, copy to clipboard); import parses an `.md` file (heading + ` ```mermaid ` fence per diagram) into 1 library diagram per name, with overwrite confirmation.
 
 The 25 remaining deferred types stay read-only. No new runtime dependencies.
 
@@ -40,7 +40,7 @@ Every scenario below has at least one unit test.
 | Drop a Sub-diagram chip → reference line + symbol appear in the canvas | Happy | main: drop | 3 |
 | Inner view opens a named sub-diagram (full editor); back returns to the parent | Happy | main: inner view | 4 |
 | Missing name → offer to create → a new empty diagram of the same type opens; the sub-diagram autosaves as its own draft | Happy/Edge | main: inner view | 4 |
-| Toolbar exposes New/Save/Import/Export/Library; `New` resets to an empty diagram; `Save` runs the save-with-overwrite-confirm flow | Happy/Failure | shell: toolbar; main: New/Save | 5 |
+| Header tracks diagram name; toolbar contains the interactive type selector and New/Save/Import/Export/Library; `New` resets to an empty diagram; `Save` runs the save-with-overwrite-confirm flow | Happy/Failure | shell: toolbar; main: New/Save | 5 |
 | Sidebar layout (palette + properties in the right-hand bar); library modal open/close | Happy | shell: layout; main: modal | 5 |
 | Export: parent block + linked recursive sub-diagram sections; anchors resolve to the same file | Happy | markdown: export | 6 |
 | Export with a missing sub-diagram: still exports; the link is marked as missing | Failure | markdown: export | 6 |
@@ -156,13 +156,13 @@ Every scenario below has at least one unit test.
 
 ### Task 8: Verification + docs
 
-- Status: Completed (2026-11-29) — latest follow-up verification: `npm test`, Test Files 23 passed (23), Tests 459 passed (459) (2026-11-29)
+- Status: Completed (2026-11-29) — latest follow-up verification: `npm test`, Test Files 23 passed (23), Tests 464 passed (464) (2026-11-29)
 - Tests: `npm test` (full suite; baseline was 328 tests in 21 files)
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 
 | Step | Action | Unit test(s) | Verification command | Expected |
 |---|---|---|---|---|
-| 8.1 | Run the full suite; if anything was broken, fix the regression or get approval before proceeding | npm test | `npm test` | PASS (green) — 2026-11-29: latest follow-up Test Files 23 passed (23), Tests 459 passed (459) |
+| 8.1 | Run the full suite; if anything was broken, fix the regression or get approval before proceeding | npm test | `npm test` | PASS (green) — 2026-11-29: latest follow-up Test Files 23 passed (23), Tests 464 passed (464) |
 | 8.2 | Set the feature document status to Approved (date), flip ADR-0004 to Accepted (date), update the PROJECT.md scope note from "draft" to the implemented state, and record the final suite result + date in this plan | — | — | docs current — 2026-11-29 |
 
 ## Definition of done

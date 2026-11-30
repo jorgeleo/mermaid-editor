@@ -178,6 +178,16 @@ describe("library: rename and delete", () => {
     expect(rows().map((r) => r.dataset.name)).toContain("Uno");
   });
 
+  it("rename: notifies the owner after the library entry is renamed", () => {
+    const onRenamed = vi.fn();
+    makeView({ onRenamed });
+    rowAction("One", "rename").dispatchEvent(new Event("click"));
+    const input = host.querySelector('[data-role="library-rename-input"]');
+    input.value = "Uno";
+    input.dispatchEvent(new Event("change"));
+    expect(onRenamed).toHaveBeenCalledWith("One", "Uno");
+  });
+
   it("rename: a conflicting target is reported, not applied", () => {
     makeView();
     rowAction("One", "rename").dispatchEvent(new Event("click"));

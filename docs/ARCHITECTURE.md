@@ -2,9 +2,9 @@
 
 ## Status
 
-Implemented (Part 1 + sub-diagrams/Block — 2026-11-29). The repository contains the working shell, model, persistence, mermaid integration, views, and the 7 structured-type adapters (flowchart, sequence, class, state, ER, GitGraph, Block); the remaining 25 types render read-only on the canvas via the registry's interactivity rule. The decisions marked *Accepted* below are confirmed; the open question for the overlay geometry below remains open.
+Implemented (Part 1 + sub-diagrams/Block — 2026-11-29). The repository contains the working shell, model, persistence, mermaid integration, views, and the 7 structured-type adapters (flowchart, sequence, class, state, ER, GitGraph, Block); the remaining 25 types render read-only on the canvas via the registry's interactivity rule. The decisions marked *Accepted* below are confirmed; automatic overlay tracking during SVG resizes remains open.
 
-The [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) feature is implemented (2026-11-29): `block` is a 7th interactive type, every adapter recognizes the sub-diagram reference line, and the toolbar / sidebar / library-modal flow (New/Save/Import/Export/Library) is in place.
+The [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) feature is implemented (2026-11-29): `block` is a 7th interactive type, every adapter recognizes the sub-diagram reference line, and the toolbar / sidebar / library-modal flow (New/Clear/Save/Import/Export/Library) is in place.
 
 ## System overview
 
@@ -17,12 +17,12 @@ A single-page browser application in plain JavaScript: no framework, no build st
 | Document model | Single in-page source of truth: the mermaid source text, the active diagram type, and the persistence payload version. Owns all text mutations. | — |
 | Mermaid integration | Validates text (`mermaid.parse`) and renders valid text to SVG (`mermaid.render`). The only place the mermaid library is touched. | Document model |
 | Text view | Displays and edits the mermaid source; surfaces parse errors as a banner; sends edits to the model. | Document model |
-| Canvas view | Renders the current diagram (mermaid SVG) beneath an interaction overlay: element selection, dropping, connecting, removing (no repositioning in v1). | Mermaid integration, document model |
+| Canvas view | Renders the current diagram (mermaid SVG); its full surface receives palette drops, while an interaction overlay handles element selection, connecting, and removing (no repositioning in v1). | Mermaid integration, document model |
 | Palette | Shows the elements allowed for the active diagram type; provides drag sources. | Document model (diagram type) |
-| Properties panel | Edits selected element properties and diagram properties (including diagram type). | Document model |
+| Properties panel | Edits the selected element's properties. | Document model |
 | Persistence | Manages the localStorage library of named diagrams and the autosaved draft of the open diagram; versioned payload shape. | Document model |
 | Type adapters | One module per diagram type: maps the parsed/rendered diagram to canvas elements, and applies canvas operations by producing valid mermaid text. Every adapter also round-trips the sub-diagram reference line via the shared line core. | Document model, mermaid integration |
-| Toolbar + library modal | Top-level New/Save/Import/Export/Library controls; the library, export and import modal views; the markdown export/import builder (pure model). | Document model, persistence, adapters |
+| Header + toolbar + library modal | Shows `Mermaid Sketcher - <diagram name>`, offers interactive diagram type and supported direction selectors plus New/Clear/Save/Import/Export/Library controls, and hosts the library, export and import modal views. | Document model, persistence, adapters |
 
 ## Data flow and contracts
 
@@ -59,4 +59,4 @@ Contracts:
 - **Node positions and layout:** mermaid computes node positions itself, so a dragged node position generally has no equivalent in mermaid text. Decide what "move" means per type: a structural operation (e.g., reordering within a direction), a visual-only transform that never touches the text, or unsupported. The baseline (v1) ships without repositioning ([Baseline Editor](features/baseline-editor.md)); the decision remains for a later version.
 - **Per-type element model:** what a draggable "element" is differs widely (flowchart: nodes/edges; gantt: dated tasks; pie: labeled percentages). The 6 Part 1 types are defined in the [Baseline Editor plan](features/baseline-editor.plan.md); `block` (the 7th) is defined in the [Sub-diagrams and Block Diagrams plan](features/sub-diagrams-and-block-diagrams.plan.md); the 25 deferred types each need an explicit definition before their feature can be planned.
 - **Mermaid version pinning:** resolved — pinned at 12.3.0 (latest stable; v13 is alpha, ESM/bundler-only and incompatible with the no-build CDN approach). Keep the pin current within the v12 line; a major upgrade is a decision requiring its own review.
-- **Overlay geometry:** how the interaction overlay maps canvas elements onto rendered SVG positions (hit-testing, following re-layouts) is not yet defined.
+- **Overlay geometry:** hit boxes now map rendered SVG element bounds into the canvas coordinate space and rebind after renders and tab switches. Automatic tracking during responsive SVG resizes remains open.

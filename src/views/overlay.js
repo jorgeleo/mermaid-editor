@@ -18,8 +18,10 @@ import { OP_MIME } from "./palette.js";
 /**
  * @param {HTMLElement} container the overlay layer element (absolutely
  *   positioned over the SVG host by the canvas view).
+ * @param {{dropTarget?: HTMLElement}} [options] the full canvas surface to
+ *   receive palette drops; defaults to the overlay for standalone use.
  */
-export function createOverlay(container) {
+export function createOverlay(container, { dropTarget = container } = {}) {
   /** @type {Map<string, HTMLDivElement>} id → box element */
   const boxes = new Map();
   /** @type {((id: string) => void) | null} */
@@ -120,10 +122,12 @@ export function createOverlay(container) {
 
   // ── drop: palette chip → canvas ──────────────────────────────────────
 
-  container.addEventListener("dragover", (event) => {
+  // The overlay only contains element hit boxes, so it may not cover blank
+  // canvas space. Listen on the canvas host to accept a drop anywhere on it.
+  dropTarget.addEventListener("dragover", (event) => {
     event.preventDefault();
   });
-  container.addEventListener("drop", (event) => {
+  dropTarget.addEventListener("drop", (event) => {
     event.preventDefault();
     const raw = event.dataTransfer?.getData(OP_MIME);
     if (!raw) return;

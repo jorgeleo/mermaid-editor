@@ -231,7 +231,11 @@ describe("bootstrap library loading", () => {
     expect(result.app).toBeTypeOf("object");
     expect(root.querySelector("[data-role='error-notice']")).toBeNull();
     expect(root.querySelectorAll("button[data-tab]")).toHaveLength(2);
-    expect(root.querySelector('[data-role="type-selector"]')).not.toBeNull();
+    const typeSelector = root.querySelector('[data-role="type-selector"]');
+    expect(typeSelector).not.toBeNull();
+    expect(root.querySelector('[data-role="toolbar"]').contains(typeSelector)).toBe(true);
+    expect(root.querySelector('[data-panel="properties"]').contains(typeSelector)).toBe(false);
+    expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - Untitled");
     expect(root.querySelector('[data-role="library-list"]')).not.toBeNull();
   });
 });
@@ -588,6 +592,7 @@ describe("app: inner view navigation", () => {
     root.querySelector('.canvas__symbol[data-name="child"]').dispatchEvent(new Event("click"));
     await flush();
     expect(app.document.name).toBe("child");
+    expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - child");
     root.querySelector('.canvas__symbol[data-name="grandchild"]').dispatchEvent(new Event("click"));
     await flush();
     expect(app.document.name).toBe("grandchild");
@@ -600,6 +605,7 @@ describe("app: inner view navigation", () => {
     await flush();
     expect(app.document.name).toBe("parent");
     expect(app.document.text).toBe('flowchart TD\n%% sub-diagram: "child"\n');
+    expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - parent");
   });
 
   it("a missing name prompts and creates an empty diagram of the same type, keeping the parent reachable", async () => {
@@ -708,6 +714,8 @@ describe("app: toolbar Save flow", () => {
       name: "renamed",
       document: app.document,
     });
+    expect(app.document.name).toBe("renamed");
+    expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - renamed");
   });
 
   it("Save asks for overwrite confirmation when the name is taken", async () => {
@@ -800,6 +808,24 @@ describe("app: library modal", () => {
     const app = makeApp({ document: new Document({ name: "parent", text: "flowchart TD\nbox A\n" }) });
     await app.ready;
     expect(root.querySelector('[data-role="modal-body"] [data-role="library-list"]')).not.toBeNull();
+  });
+
+  it("renaming the active library diagram updates the header", async () => {
+    const app = makeApp({
+      document: new Document({ name: "parent", text: "flowchart TD\nbox A\n" }),
+      persistence: fakePersistence({ named: { parent: { text: "flowchart TD\nbox A\n" } } }),
+    });
+    await app.ready;
+    root.querySelector("button[data-action='library']").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flush();
+    root.querySelector('[data-role="library-row"][data-name="parent"] [data-action="rename"]')
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const input = root.querySelector('[data-role="library-rename-input"]');
+    input.value = "renamed parent";
+    input.dispatchEvent(new Event("change"));
+    await flush();
+    expect(app.document.name).toBe("renamed parent");
+    expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - renamed parent");
   });
 });
 

@@ -26,7 +26,8 @@ function el(tag, attrs = {}, ...children) {
  *             panels: Map<string, HTMLElement>, switchTab: (string) => void,
  *             showError: (string) => void, clearError: () => void,
  *             backButton: HTMLButtonElement,
- *             toolbar: { root: HTMLElement, buttons: Map<string, HTMLButtonElement> },
+ *             title: HTMLElement,
+ *             toolbar: { root: HTMLElement, buttons: Map<string, HTMLButtonElement>, typeHost: HTMLElement },
  *             main: { canvasPanel: HTMLElement, textPanel: HTMLElement },
  *             sidebar: { root: HTMLElement },
  *             modal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement, body: HTMLElement, status: HTMLElement },
@@ -35,18 +36,29 @@ function el(tag, attrs = {}, ...children) {
 export function createShell(root) {
   root.replaceChildren();
 
-  // ── top toolbar ──────────────────────────────────────────────────────
-  const toolbar = el("header", { class: "toolbar", role: "toolbar", dataset: { role: "toolbar" } });
+  // ── product header + top toolbar ─────────────────────────────────────
+  const appHeader = el("header", { class: "app-header", dataset: { role: "app-header" } });
+  const title = el("h1", { class: "app-title", dataset: { role: "app-title" } }, "Mermaid Sketcher - Untitled");
+  const toolbar = el("div", {
+    class: "toolbar",
+    role: "toolbar",
+    "aria-label": "Diagram actions",
+    dataset: { role: "toolbar" },
+  });
+  const toolbarActions = el("div", { class: "toolbar__actions" });
   const toolbarButtons = new Map();
-  for (const action of ["new", "save", "import", "export", "library"]) {
+  for (const action of ["new", "clear", "save", "import", "export", "library"]) {
     const button = el("button", {
       class: "toolbar-button",
       type: "button",
       dataset: { action },
     }, action[0].toUpperCase() + action.slice(1));
     toolbarButtons.set(action, button);
-    toolbar.append(button);
+    toolbarActions.append(button);
   }
+  const typeHost = el("div", { class: "toolbar__type", dataset: { role: "toolbar-type" } });
+  toolbar.append(toolbarActions, typeHost);
+  appHeader.append(title, toolbar);
 
   // ── tabs (below the toolbar) ─────────────────────────────────────────
   const backButton = el("button", {
@@ -109,7 +121,11 @@ export function createShell(root) {
     dataset: { role: "modal-backdrop" },
   }), modalPanel);
 
-  root.append(toolbar, tabs, canvasPanel, textPanel, sidebar, modal);
+  root.append(appHeader, tabs, canvasPanel, textPanel, sidebar, modal);
+
+  function setDiagramName(name) {
+    title.textContent = `Mermaid Sketcher - ${String(name || "Untitled")}`;
+  }
 
   function switchTab(name) {
     for (const [tab, button] of tabButtons) {
@@ -185,7 +201,9 @@ export function createShell(root) {
     showError,
     clearError,
     backButton,
-    toolbar: { root: toolbar, buttons: toolbarButtons },
+    setDiagramName,
+    title,
+    toolbar: { root: toolbar, buttons: toolbarButtons, typeHost },
     main: { canvasPanel, textPanel },
     sidebar: { root: sidebar },
     modal: {

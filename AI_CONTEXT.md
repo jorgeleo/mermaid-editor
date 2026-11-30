@@ -1,6 +1,6 @@
 # AI Context
 
-Mermaid Editor: a drag-and-drop editor for mermaid diagrams. Plain JavaScript, browser-only, no backend, no build step. Read only the documents relevant to the current task; do not load the full documentation set by default.
+Mermaid Sketcher: a drag-and-drop editor for mermaid diagrams. Plain JavaScript, browser-only, no backend, no build step. Read only the documents relevant to the current task; do not load the full documentation set by default.
 
 ## Sources of truth
 

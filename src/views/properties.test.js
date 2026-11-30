@@ -24,7 +24,7 @@ function makeView(overrides = {}) {
 // ── type selector ────────────────────────────────────────────────────────
 
 describe("properties: type selector", () => {
-  it("lists only the 7 interactive diagram types", () => {
+  it("lists only the 6 interactive diagram types", () => {
     makeView();
     const select = host.querySelector('[data-role="type-selector"]');
     expect(select).not.toBeNull();
@@ -33,16 +33,22 @@ describe("properties: type selector", () => {
       "class",
       "er",
       "flowchart",
-      "gitgraph",
       "sequence",
       "state",
     ]);
   });
 
+  it("mounts the diagram type control in the supplied toolbar slot", () => {
+    const typeHost = document.createElement("div");
+    makeView({ typeHost });
+    expect(typeHost.querySelector('[data-role="type-selector"]')).not.toBeNull();
+    expect(host.querySelector('[data-role="type-selector"]')).toBeNull();
+  });
+
   it("offers no read-only diagram type as a disabled option", () => {
     makeView();
     const options = [...host.querySelectorAll('[data-role="type-selector"] option')];
-    expect(options).toHaveLength(7);
+    expect(options).toHaveLength(6);
     expect(options.every((option) => !option.disabled)).toBe(true);
   });
 

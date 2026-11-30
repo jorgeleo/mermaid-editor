@@ -44,7 +44,7 @@ export function createCanvasView({
   canvas.append(svgHost, overlayHost, symbolsHost);
   host.append(canvas);
 
-  const overlayApi = overlay ?? createOverlay(overlayHost);
+  const overlayApi = overlay ?? createOverlay(overlayHost, { dropTarget: host });
 
   /** @type {object | null} swapped on diagram-type changes via setAdapter */
   let adapter = adapterOption;
@@ -98,7 +98,7 @@ export function createCanvasView({
       overlayApi.setBoxes([]);
       return;
     }
-    const hostRect = host.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
     const elements = adapter.parse(text).elements ?? [];
     const boxes = [];
     for (const element of elements) {
@@ -109,8 +109,8 @@ export function createCanvasView({
       boxes.push({
         id: element.id,
         kind: element.kind,
-        x: rect.x - hostRect.x,
-        y: rect.y - hostRect.y,
+        x: rect.x - canvasRect.x,
+        y: rect.y - canvasRect.y,
         w: rect.width,
         h: rect.height,
       });

@@ -1,4 +1,4 @@
-# Mermaid Editor
+# Mermaid Sketcher
 
 A drag-and-drop editor for mermaid diagrams, running entirely in the browser: build diagrams visually, with the mermaid source text always in sync. No backend, no build step.
 

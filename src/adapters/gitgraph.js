@@ -530,6 +530,16 @@ function apply(text, op) {
   let changed = false;
 
   switch (op.op) {
+    case "setDirection": {
+      const direction = String(op.direction ?? "").toUpperCase();
+      if (!["LR", "TB"].includes(direction)) break;
+      const index = next.findIndex((entry) => entry.kind === "header");
+      if (index < 0 || next[index].direction === direction) break;
+      next[index] = { ...next[index], direction };
+      changed = true;
+      break;
+    }
+
     case "addOperation": {
       const { kind } = op;
 

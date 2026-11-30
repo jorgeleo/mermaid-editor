@@ -8,9 +8,9 @@ describe("types: catalog", () => {
     expect(ids.size).toBe(32);
   });
 
-  it("marks exactly the 7 interactive types as interactive", () => {
+  it("marks exactly the 6 interactive types as interactive", () => {
     const interactive = TYPES.filter((t) => t.interactive).map((t) => t.id).sort();
-    expect(interactive).toEqual(["block", "class", "er", "flowchart", "gitgraph", "sequence", "state"]);
+    expect(interactive).toEqual(["block", "class", "er", "flowchart", "sequence", "state"]);
   });
 
   it("gives each Part 1 type an empty-diagram stub with its own header", () => {
@@ -26,7 +26,7 @@ describe("types: catalog", () => {
 });
 
 describe("types: detection from the first line", () => {
-  it("detects each Part 1 type (including aliases)", () => {
+  it("detects each interactive type (including aliases)", () => {
     const cases = [
       ["flowchart TD\n  A --> B", "flowchart"],
       ["graph LR\n  A --> B", "flowchart"],
@@ -36,7 +36,6 @@ describe("types: detection from the first line", () => {
       ["stateDiagram-v2\n  [*] --> A", "state"],
       ["stateDiagram\n  [*] --> A", "state"],
       ["erDiagram\n  A ||--o{ B", "er"],
-      ["gitGraph\n  commit", "gitgraph"],
       ["block-beta\n  a", "block"],
       ["block\n  a", "block"],
     ];
@@ -48,6 +47,7 @@ describe("types: detection from the first line", () => {
 
   it("detects deferred types as non-interactive", () => {
     const cases = [
+      ["gitGraph\n  commit", "gitgraph"],
       ["swimlane-beta\n  Lane1: a", "swimlane"],
       ["journey\n  title X", "journey"],
       ["gantt\n  title X", "gantt"],

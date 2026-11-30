@@ -16,6 +16,7 @@
  *   persistence: import("../model/persistence.js").Persistence,
  *   getDocument: () => import("../model/document.js").Document,
  *   onLoaded?: (document: import("../model/document.js").Document) => void,
+ *   onRenamed?: (from: string, to: string) => void,
  *   onNew?: () => void,
  *   confirm?: (message: string) => boolean,
  * }} options
@@ -25,6 +26,7 @@ export function createLibraryView({
   persistence,
   getDocument,
   onLoaded,
+  onRenamed,
   onNew,
   confirm = (message) => window.confirm(message),
 }) {
@@ -164,6 +166,7 @@ export function createLibraryView({
       try {
         persistence.rename(name, next);
         setStatus(`Renamed to "${next}"`);
+        onRenamed?.(name, next);
       } catch (error) {
         setStatus(error.message);
       }

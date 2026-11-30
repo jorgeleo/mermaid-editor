@@ -1,7 +1,7 @@
-// Properties panel: the diagram-type selector plus the selected element's
-// editable properties.
+// Properties view: the toolbar's diagram-type and direction selectors plus
+// the selected element's editable properties.
 //
-// Type selector: only the 7 interactive v12 types are offered. A deferred
+// Type selector: only the 6 interactive v12 types are offered. A read-only
 // diagram loaded from text remains visible and is identified as read-only;
 // it can still be changed to an interactive type after confirmation.
 //
@@ -15,19 +15,23 @@ import { TYPES } from "../model/types.js";
 /**
  * @param {{
  *   host: HTMLElement,
+ *   typeHost?: HTMLElement,
  *   types?: Array<object>,
  *   currentType: string,
  *   confirm?: (message: string) => boolean,
  *   onTypeChange?: (type: string) => void,
+ *   onDirectionChange?: (direction: string) => void,
  *   onFieldChange?: ({id: string, key: string, value: string} | null) => void,
  * }} options
  */
 export function createPropertiesView({
   host,
+  typeHost = host,
   types = TYPES,
   currentType,
   confirm = (message) => window.confirm(message),
   onTypeChange,
+  onDirectionChange,
   onFieldChange,
 }) {
   const root = document.createElement("div");
@@ -37,11 +41,12 @@ export function createPropertiesView({
 
   const selectableTypes = types.filter((entry) => entry.interactive);
 
-  const typeRow = document.createElement("label");
+  const typeRow = document.createElement("div");
   typeRow.className = "prop-row";
-  typeRow.append(document.createTextNode("Diagram type"));
   const select = document.createElement("select");
   select.dataset.role = "type-selector";
+  select.setAttribute("aria-label", "Diagram type");
+  select.title = "Diagram type";
   for (const entry of selectableTypes) {
     const option = document.createElement("option");
     option.value = entry.id;
@@ -49,6 +54,15 @@ export function createPropertiesView({
     select.append(option);
   }
   typeRow.append(select);
+
+  const directionRow = document.createElement("div");
+  directionRow.className = "prop-row direction-row";
+  directionRow.dataset.role = "direction-row";
+  const directionSelect = document.createElement("select");
+  directionSelect.dataset.role = "direction-selector";
+  directionSelect.setAttribute("aria-label", "Diagram direction");
+  directionSelect.title = "Diagram direction";
+  directionRow.append(directionSelect);
 
   const typeStatus = document.createElement("p");
   typeStatus.dataset.role = "current-type-status";
@@ -63,13 +77,45 @@ export function createPropertiesView({
   fields.dataset.role = "props-fields";
   fields.className = "props-fields";
 
-  root.append(typeRow, typeStatus, hint, fields);
+  if (typeHost === host) root.append(typeRow, typeStatus, directionRow);
+  else typeHost.append(typeRow, typeStatus, directionRow);
+  root.append(hint, fields);
   host.append(root);
 
   /** @type {string} the type the diagram currently is */
   let diagramType = types.some((entry) => entry.id === currentType)
     ? currentType
     : selectableTypes[0]?.id ?? "";
+  let diagramDirection = null;
+
+  function updateDirectionDisplay() {
+    const entry = types.find((candidate) => candidate.id === diagramType);
+    const directions = entry?.directions ?? [];
+    directionSelect.replaceChildren();
+    const choices = directions.length ? directions : [""];
+    for (const direction of choices) {
+      const option = document.createElement("option");
+      option.value = direction;
+      option.textContent = direction ? ({
+        TB: "Top to bottom",
+        BT: "Bottom to top",
+        LR: "Left to right",
+        RL: "Right to left",
+      }[direction] ?? direction) : "Not available";
+      directionSelect.append(option);
+    }
+    directionSelect.disabled = directions.length === 0;
+    if (directions.length === 0) {
+      directionSelect.value = "";
+      return;
+    }
+
+    const rawDirection = String(diagramDirection ?? "").toUpperCase();
+    const normalized = entry.directionAliases?.[rawDirection] ?? rawDirection;
+    directionSelect.value = directions.includes(normalized)
+      ? normalized
+      : entry.defaultDirection ?? directions[0];
+  }
 
   function updateTypeDisplay() {
     const entry = types.find((candidate) => candidate.id === diagramType);
@@ -79,6 +125,7 @@ export function createPropertiesView({
       ? `${entry.label} is read-only. Choose an interactive type to start a new diagram.`
       : `Current diagram type (${diagramType || "unknown"}) is not editable.`;
     typeStatus.classList.toggle("hidden", canEdit);
+    updateDirectionDisplay();
   }
 
   updateTypeDisplay();
@@ -99,6 +146,10 @@ export function createPropertiesView({
     setSelection(null, null); // the old selection does not survive a type change
     updateTypeDisplay();
     onTypeChange?.(next);
+  });
+
+  directionSelect.addEventListener("change", () => {
+    onDirectionChange?.(directionSelect.value);
   });
 
   // ── element properties ───────────────────────────────────────────────
@@ -162,11 +213,11 @@ export function createPropertiesView({
   }
 
   /** Update the selector after the model's type has actually changed. */
-  function setDiagram({ type }) {
-    if (!types.some((entry) => entry.id === type)) return;
-    diagramType = type;
+  function setDiagram({ type, direction = null }) {
+    diagramType = types.some((entry) => entry.id === type) ? type : String(type ?? "");
+    diagramDirection = direction;
     updateTypeDisplay();
   }
 
-  return { root, select, setSelection, setDiagram };
+  return { root, select, directionSelect, setSelection, setDiagram };
 }

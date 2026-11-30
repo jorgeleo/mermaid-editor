@@ -102,6 +102,12 @@ export function createApp({
   // (which closed over `document`) stays valid for the life of the app.
   const document = initialDocument ?? persistence.restoreDraft() ?? new Document();
 
+  function setDocumentName(name) {
+    document.setName(name);
+    shell.setDiagramName(document.name);
+  }
+  shell.setDiagramName(document.name);
+
   const integration = new MermaidIntegration(mermaid);
 
   const canvasHost = root.querySelector('[data-role="canvas-host"]');
@@ -114,6 +120,12 @@ export function createApp({
   let currentType = document.type;
 
   const text = createTextView({ CodeMirror, host: textHost, banner: textBanner, model: document });
+  for (const [tab, button] of shell.tabButtons) {
+    button.addEventListener("click", () => {
+      text.flush();
+      if (tab === "text") text.refresh();
+    });
+  }
   // ── inner view navigation (Task 4) ─────────────────────────────────────
   // The navigation stack holds each parent's state (text + name, pushed on
   // every navigation into a sub-diagram). The back button pops it.
@@ -129,7 +141,7 @@ export function createApp({
     const sub = persistence.load(name);
     if (sub) {
       navigationStack.push(parent);
-      document.setName(name);
+      setDocumentName(name);
       document.setText(sub.text);
       syncBackButton();
       return;
@@ -140,7 +152,7 @@ export function createApp({
     if (!creates) return; // declined → parent untouched
     const stub = getType(currentType)?.stub ?? "";
     navigationStack.push(parent);
-    document.setName(name);
+    setDocumentName(name);
     document.setText(stub);
     syncBackButton();
   }
@@ -149,7 +161,7 @@ export function createApp({
   function backToParent() {
     const parent = navigationStack.pop();
     if (!parent) return;
-    document.setName(parent.name);
+    setDocumentName(parent.name);
     document.setText(parent.text);
     syncBackButton();
   }
@@ -167,12 +179,15 @@ export function createApp({
     onSelect: handleSelect,
     onSymbolClick: handleSymbolClick,
   });
+  shell.tabButtons.get("canvas").addEventListener("click", () => canvas.bind(document.text));
   const palette = createPalette({ host: palettePanel, items: [] });
   const properties = createPropertiesView({
     host: propertiesPanel,
+    typeHost: shell.toolbar.typeHost,
     currentType,
     confirm,
     onTypeChange: handleTypeChange,
+    onDirectionChange: handleDirectionChange,
     onFieldChange: handleFieldChange,
   });
   // ── toolbar + library modal (Task 5) ───────────────────────────────────
@@ -187,8 +202,17 @@ export function createApp({
     navigationStack.length = 0;
     syncBackButton();
     persistence.clearDraft?.();
-    document.setName("Untitled");
+    setDocumentName("Untitled");
     document.setText(getType(currentType)?.stub ?? "");
+  }
+
+  // Clear the current interactive diagram while keeping its type and name.
+  // A valid type stub is required so the model → canvas sync can render it.
+  function handleClear() {
+    text.flush();
+    const stub = getType(document.type)?.stub;
+    if (typeof stub !== "string") return;
+    document.setText(stub);
   }
 
   // "Save": prompt for the name (defaulting to the current name) and save to
@@ -199,6 +223,8 @@ export function createApp({
     if (!name) return; // cancel or empty submission → no-op
     try {
       persistence.save({ name, document });
+      setDocumentName(name);
+      persistence.saveDraft?.(document);
       library.refresh?.();
       return;
     } catch (error) {
@@ -210,6 +236,8 @@ export function createApp({
       if (!overwrite) return; // declined → parent untouched
       try {
         persistence.save({ name, document, overwrite: true });
+        setDocumentName(name);
+        persistence.saveDraft?.(document);
         library.refresh?.();
       } catch (error2) {
         shell.showError(error2.message);
@@ -223,13 +251,19 @@ export function createApp({
     getDocument: () => document,
     onLoaded: (loaded) => {
       document.setText(loaded.text);
-      if (loaded.name) document.setName(loaded.name);
+      if (loaded.name) setDocumentName(loaded.name);
+    },
+    onRenamed: (from, to) => {
+      if (document.name !== from) return;
+      setDocumentName(to);
+      persistence.saveDraft?.(document);
     },
     onNew: () => handleNew(),
     confirm,
   });
 
   shell.toolbar.buttons.get("new").addEventListener("click", handleNew);
+  shell.toolbar.buttons.get("clear").addEventListener("click", handleClear);
   shell.toolbar.buttons.get("save").addEventListener("click", handleSave);
   shell.toolbar.buttons.get("library").addEventListener("click", () => {
     library.refresh?.();
@@ -405,9 +439,28 @@ export function createApp({
     try {
       document.changeType({ type, confirmed: true }); // the view already asked
     } catch (error) {
-      properties.setDiagram({ type: currentType }); // revert the selector
+      const adapter = getAdapter(currentType);
+      properties.setDiagram({
+        type: currentType,
+        direction: adapter?.parse(document.text).direction ?? null,
+      }); // revert the selector
       text.showBanner(error.message);
     }
+  }
+
+  function handleDirectionChange(direction) {
+    const type = document.type;
+    const directions = getType(type).directions ?? [];
+    if (!directions.includes(direction)) return;
+    const adapter = getAdapter(type);
+    if (!adapter) return;
+    let next;
+    try {
+      next = adapter.apply(document.text, { op: "setDirection", direction });
+    } catch {
+      return;
+    }
+    if (next !== document.text) document.setText(next);
   }
 
   function handleFieldChange({ id, key, value }) {
@@ -430,13 +483,15 @@ export function createApp({
   async function syncFromModel() {
     const token = ++syncToken;
     const type = document.type;
-    if (type !== currentType) {
-      currentType = type;
-      properties.setDiagram({ type });
-    }
+    if (type !== currentType) currentType = type;
     const caps = capabilities(type);
     const adapter = getAdapter(type);
-    canvas.setAdapter(adapter);
+    const direction = adapter && getType(type).directions?.length
+      ? adapter.parse(document.text).direction
+      : null;
+    properties.setDiagram({ type, direction });
+    shell.toolbar.buttons.get("clear").disabled = !caps.interactive;
+    canvas.setAdapter(caps.interactive ? adapter : null);
     palette.setItems(caps.interactive && adapter ? adapter.palette() : []);
     canvas.overlay.onDispatch(caps.interactive ? routeOp : inertDispatch);
     if (!caps.interactive) {

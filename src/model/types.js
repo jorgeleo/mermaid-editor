@@ -8,14 +8,18 @@
 // app treats such text as unknown even though the docs still list it.
 
 export const DEFAULT_TYPE_ID = "flowchart";
+const FOUR_DIRECTIONS = ["TB", "BT", "LR", "RL"];
 
 export const TYPES = [
-  // ── Part 1: interactive on the canvas ────────────────────────────────
+// ── Interactive on the canvas ───────────────────────────────────────
   {
     id: "flowchart",
     label: "Flowchart",
     keywords: ["flowchart", "graph"],
     interactive: true,
+    directions: FOUR_DIRECTIONS,
+    defaultDirection: "TB",
+    directionAliases: { TD: "TB" },
     stub: "flowchart TD\n",
   },
   {
@@ -30,6 +34,8 @@ export const TYPES = [
     label: "Class",
     keywords: ["classDiagram", "classDiagram-v2"],
     interactive: true,
+    directions: FOUR_DIRECTIONS,
+    defaultDirection: "TB",
     stub: "classDiagram\n",
   },
   {
@@ -37,6 +43,8 @@ export const TYPES = [
     label: "State",
     keywords: ["stateDiagram", "stateDiagram-v2"],
     interactive: true,
+    directions: FOUR_DIRECTIONS,
+    defaultDirection: "TB",
     stub: "stateDiagram-v2\n",
   },
   {
@@ -44,17 +52,19 @@ export const TYPES = [
     label: "Entity-Relationship",
     keywords: ["erDiagram"],
     interactive: true,
+    directions: FOUR_DIRECTIONS,
+    defaultDirection: "TB",
     stub: "erDiagram\n",
   },
+  // ── Deferred: rendered by mermaid, read-only on the canvas ──────────
   {
     id: "gitgraph",
     label: "Git Graph",
     keywords: ["gitGraph"],
-    interactive: true,
-    stub: "gitGraph\n  commit\n",
+    interactive: false,
+    directions: ["LR", "TB"],
+    defaultDirection: "LR",
   },
-
-  // ── Deferred: rendered by mermaid, read-only on the canvas ──────────
   { id: "swimlane", label: "Swimlanes", keywords: ["swimlane-beta"], interactive: false },
   { id: "journey", label: "User Journey", keywords: ["journey"], interactive: false },
   { id: "gantt", label: "Gantt", keywords: ["gantt"], interactive: false },

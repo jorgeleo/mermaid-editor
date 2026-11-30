@@ -10,6 +10,15 @@ beforeEach(() => {
 });
 
 describe("shell", () => {
+  it("shows and updates the product-and-diagram heading", () => {
+    const shell = createShell(root);
+    const title = root.querySelector('[data-role="app-title"]');
+
+    expect(title.textContent).toBe("Mermaid Sketcher - Untitled");
+    shell.setDiagramName("Architecture");
+    expect(title.textContent).toBe("Mermaid Sketcher - Architecture");
+  });
+
   it("mounts the two tabs (canvas and text) with canvas active by default", () => {
     const shell = createShell(root);
     const buttons = [...root.querySelectorAll("button[data-tab]")];
@@ -38,20 +47,25 @@ describe("shell", () => {
     expect(button.getAttribute("type")).toBe("button");
   });
 
-  it("renders the top toolbar with New / Save / Import / Export / Library buttons", () => {
+  it("renders the top toolbar with New / Clear / Save / Import / Export / Library buttons", () => {
     createShell(root);
     const toolbar = root.querySelector('[data-role="toolbar"]');
     expect(toolbar).not.toBeNull();
     const buttons = [...toolbar.querySelectorAll("button[data-action]")];
-    expect(buttons.map((b) => b.dataset.action)).toEqual(["new", "save", "import", "export", "library"]);
+    expect(buttons.map((b) => b.dataset.action)).toEqual(["new", "clear", "save", "import", "export", "library"]);
     for (const button of buttons) {
       expect(button.getAttribute("type")).toBe("button");
     }
   });
 
+  it("provides a type-control slot inside the top toolbar", () => {
+    const shell = createShell(root);
+    expect(shell.toolbar.root.contains(shell.toolbar.typeHost)).toBe(true);
+  });
+
   it("renders every toolbar button enabled", () => {
     createShell(root);
-    for (const action of ["new", "save", "import", "export", "library"]) {
+    for (const action of ["new", "clear", "save", "import", "export", "library"]) {
       const button = root.querySelector(`button[data-action="${action}"]`);
       expect(button, action).not.toBeNull();
       expect(button.disabled, action).toBe(false);

@@ -17,9 +17,10 @@ In scope:
 
 - Two tabs — visual canvas and mermaid text — kept in sync in both directions, per [Architecture](../ARCHITECTURE.md).
 - Interactive editing (palette, properties, overlay) is available for the 6 Part 1 types plus Block. The other 25 catalogued types render read-only when loaded from Mermaid text. *(Pin confirmed: 12.3.0 — v13 is alpha and ESM/bundler-only, incompatible with the no-build CDN approach; rejected.)*
-- The diagram type is a user-editable property (properties panel) and determines the palette of draggable elements. The selector lists only the 7 interactive types; read-only types are omitted. *(Updated 2026-11-29.)*
+- The diagram type is a user-editable property in the top toolbar and determines the palette of draggable elements. The selector lists only the 7 interactive types; read-only types are omitted. *(Updated 2026-11-29.)*
+- A direction dropdown appears in the top toolbar for interactive types that support diagram layout direction; its choices and current value match the diagram's Mermaid syntax.
 - Canvas interactions for Part 1 types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
-- Properties panel: diagram-level (type, plus layout direction where the type supports one) and element-level properties (labels, shapes/styles, edge labels/kinds where applicable). The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
+- Properties panel: element-level properties (labels, shapes/styles, edge labels/kinds where applicable). The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
 - Text tab: CodeMirror 5.65.21 with syntax highlighting, loaded from a CDN without a build; highlighting via a small in-repo mermaid stream mode. *(Confirmed — [ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted.)*
 - Invalid text: error banner in the text tab; the canvas keeps the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
 - localStorage: a named library (save, load, new, rename, delete) plus autosave of the currently open diagram as a draft, so a refresh never loses work. *(Confirmed.)*
@@ -39,6 +40,7 @@ Rules, workflows, and important edge cases:
 
 - **Sync** — canvas operations are applied *to the mermaid text* via the type adapter; text edits re-render the canvas. Both loops route through the document model, which owns the text ([ADR-0001](../decisions/ADR-0001-mermaid-text-is-canonical.md), Accepted).
 - **Type change** — switching the diagram type confirms discarding the content, then starts an empty diagram of the new type (unsaved until the user saves it). *(Confirmed.)*
+- **Clear** — the toolbar clears the active interactive diagram to its valid type stub while keeping its name; it is disabled for read-only diagram types.
 - **Deleting an element removes its edges/relationships** — the per-type mapping defines exactly what is removed.
 - **First launch** — no saved diagrams: an empty "Untitled" draft plus a "New diagram" affordance in the library UI. No sample content. *(Assumption.)*
 - **Refresh** — restores the last-open diagram (autosaved draft); the library lists named diagrams for loading.
@@ -50,6 +52,8 @@ Rules, workflows, and important edge cases:
 ## Acceptance criteria
 
 - [ ] Opening the app renders both tabs and an empty, ready-to-edit new diagram.
+- [ ] Clear resets an interactive diagram to its valid empty stub and updates the text and canvas together.
+- [ ] Changing the toolbar direction updates the Mermaid text and rendered layout for each interactive type that supports direction.
 - [ ] Dragging an element from the palette onto the canvas makes it appear in the rendered diagram and in the text — for every Part 1 type.
 - [ ] Selecting an element shows its properties in the panel; editing a property updates the text and the render live.
 - [ ] Dragging to connect two elements creates an edge/relationship in both views, where the type has relationships.

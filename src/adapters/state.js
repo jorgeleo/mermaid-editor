@@ -347,6 +347,22 @@ function apply(text, op) {
   let changed = false;
 
   switch (op.op) {
+    case "setDirection": {
+      const direction = String(op.direction ?? "").toUpperCase();
+      if (!["TB", "BT", "LR", "RL"].includes(direction)) break;
+      const index = next.findIndex((entry) => entry.kind === "direction");
+      if (index >= 0) {
+        if (next[index].direction === direction) break;
+        next[index] = { ...next[index], direction };
+      } else {
+        const headerIndex = next.findIndex((entry) => entry.kind === "header");
+        const insertAt = headerIndex >= 0 ? headerIndex + 1 : 0;
+        next.splice(insertAt, 0, synthEntry(`  direction ${direction}`, { kind: "direction", direction }));
+      }
+      changed = true;
+      break;
+    }
+
     case "addState": {
       const id = uniquifyStateId(op.id ?? generateStateId(entries), entries);
       const descr = op.descr ?? null;
