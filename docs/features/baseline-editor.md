@@ -21,7 +21,7 @@ In scope:
 - The diagram type is a user-editable property in the top toolbar and determines the palette of draggable elements. The unlabeled selector lists only the six interactive types; read-only types are omitted.
 - An unlabeled direction dropdown is always visible in the top toolbar. It is enabled when the current type supports direction and disabled otherwise; its choices and current value match the diagram's Mermaid syntax. Git Graph supports direction even though its canvas editing is read-only.
 - Canvas interactions for the six interactive types: add from palette, select, connect, delete. No repositioning — mermaid owns layout. *(Confirmed; what "move" means remains an open question for later versions.)*
-- Properties panel: selecting nodes and connectors exposes their editable properties, including connector type where supported. The exact per-type property set is defined per type in the implementation plan. *(Proposed default — confirm per type.)*
+- Properties panel: selecting nodes and connectors exposes their editable properties, including connector type where supported. Element properties appear in a two-column table with one property per row: its label first and its input second. Multi-row values (such as class members and ER entity attributes) open a popup table with add and delete row actions. The exact per-type property set is defined per type in the implementation plan. *(Property layout confirmed 2026-11-30; property set remains per type.)*
 - Text tab: CodeMirror 5.65.21 with syntax highlighting, loaded from a CDN without a build; highlighting via a small in-repo mermaid stream mode. *(Confirmed — [ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted.)*
 - Empty or whitespace-only text clears the rendered diagram and element overlay. Nonempty invalid text shows a one-line error banner below the properties panel while keeping the last good diagram; sync resumes when the text is valid again. *(Confirmed — project invariant.)*
 - localStorage: a named library (save, load, new, rename, delete) plus autosave of the currently open diagram as a draft, so a refresh never loses work. *(Confirmed.)*
@@ -57,7 +57,7 @@ Rules, workflows, and important edge cases:
 - [ ] The direction dropdown remains visible; it updates Mermaid text and rendered layout for types that support direction and is disabled for types that do not.
 - [x] The right-hand palette lists every addable element supported by the active type, with a matching icon and 5 px spacing between draggable items. Flowchart lists all 53 expanded Mermaid shapes; Block lists all 12 supported shapes.
 - [ ] Dragging an element from the palette onto the canvas makes it appear in the rendered diagram and in the text — for every Part 1 type.
-- [ ] Selecting an element shows its properties in the panel; editing a property updates the text and the render live.
+- [ ] Selecting an element shows its properties in a two-column label/input table; editing a property updates the text and render live. Multi-row properties open a popup that supports adding, deleting, and saving rows.
 - [ ] Selecting a connector exposes its arrow or relationship properties where the diagram type supports them.
 - [ ] Dragging to connect two elements creates an edge/relationship in both views, where the type has relationships.
 - [ ] Deleting an element removes it and its connections in both views.

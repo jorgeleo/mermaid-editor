@@ -129,10 +129,6 @@ const GLYPHS = {
     ["rect", { x: 2, y: 4, width: 20, height: 16, rx: 2 }],
     ["rect", { x: 7, y: 9, width: 10, height: 7, rx: 1 }],
   ],
-  subDiagram: [
-    ["rect", { x: 3, y: 7, width: 12, height: 13, rx: 1 }],
-    ["path", { d: "M8 4h12v13h-5" }],
-  ],
 };
 
 const GLYPH_ALIASES = {
@@ -204,9 +200,7 @@ const OP_ICONS = {
 
 function iconFor(item) {
   if (item.icon) return item.icon;
-  if (item.op === "addOperation") {
-    return item.kind === "subDiagram" ? "subDiagram" : item.kind;
-  }
+  if (item.op === "addOperation") return item.kind;
   return OP_ICONS[item.op] ?? "rect";
 }
 

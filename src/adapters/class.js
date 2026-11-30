@@ -16,8 +16,6 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
-  appendSubDiagramReference,
-  setSubDiagramName,
 } from "./line.js";
 
 // Relationship arrows, longest first so `--|>` wins over `--` in the regex.
@@ -423,8 +421,8 @@ function apply(text, op) {
         return apply(text, {
           op: "setMembers",
           id,
-          members: String(value ?? "")
-            .split("\n")
+          members: (Array.isArray(value) ? value : String(value ?? "").split("\n"))
+            .map((line) => String(line))
             .map((line) => line.trim())
             .filter(Boolean),
         });
@@ -443,32 +441,6 @@ function apply(text, op) {
       break;
     }
 
-    case "addOperation": {
-
-      if (op.kind !== "subDiagram") throw new Error(`class adapter: unknown addOperation kind "${op.kind}"`);
-
-      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
-
-      next = appendSubDiagramReference(next, name);
-
-      changed = true;
-
-      break;
-
-    }
-
-    case "setSubDiagramName": {
-      // Rewrite the reference in place: the clicked line when the caller
-      // passes an index, otherwise every line with the old name.
-      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
-      if (nextRefs.some((entry, i) => entry !== next[i])) {
-        next = nextRefs;
-        changed = true;
-      }
-      break;
-    }
-
-
     default:
       throw new Error(`class adapter: unknown op "${op.op}"`);
   }
@@ -483,7 +455,6 @@ function palette() {
   return [
     { op: "addClass", label: "Class" },
     { op: "addRelationship", label: "Relationship" },
-    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 
@@ -500,7 +471,7 @@ function properties(element) {
       { key: "arrow", label: "Arrow", kind: "select", options: [...ARROWS] },
     ];
   }
-  return [{ key: "members", label: "Members", kind: "textarea" }];
+  return [{ key: "members", label: "Members", kind: "rows", rowLabel: "Member" }];
 }
 
 /**

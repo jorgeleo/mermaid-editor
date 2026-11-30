@@ -16,8 +16,6 @@ import {
   joinLines,
   hasTrailingNewline,
   insertAfter,
-  appendSubDiagramReference,
-  setSubDiagramName,
 } from "./line.js";
 
 // Bracket syntax, most specific opener first so `((` wins over `(`.
@@ -638,32 +636,6 @@ function apply(text, op) {
       break;
     }
 
-    case "addOperation": {
-
-      if (op.kind !== "subDiagram") throw new Error(`flowchart adapter: unknown addOperation kind "${op.kind}"`);
-
-      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
-
-      next = appendSubDiagramReference(next, name);
-
-      changed = true;
-
-      break;
-
-    }
-
-    case "setSubDiagramName": {
-      // Rewrite the reference in place: the clicked line when the caller
-      // passes an index, otherwise every line with the old name.
-      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
-      if (nextRefs.some((entry, i) => entry !== next[i])) {
-        next = nextRefs;
-        changed = true;
-      }
-      break;
-    }
-
-
     default:
       throw new Error(`flowchart adapter: unknown op "${op.op}"`);
   }
@@ -682,7 +654,6 @@ function palette() {
       icon: shape,
       args: { shape, label: "Node", syntax: "expanded" },
     })),
-    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

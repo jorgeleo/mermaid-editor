@@ -1,7 +1,8 @@
 # Implementation Plan: Sub-diagrams and Block Diagrams
 
-- Feature document: [sub-diagrams-and-block-diagrams.md](sub-diagrams-and-block-diagrams.md)
-- Status: Completed
+- Historical implementation record. Sub-diagram functionality was removed on 2026-11-30 pending a different design; the active Block scope is documented in [Block Diagrams](block-diagrams.md). The tasks below describe the superseded implementation and are not current requirements.
+- Original feature document: retired on 2026-11-30.
+- Status: Historical (originally completed 2026-11-29)
 - Review: Approved on 2026-11-29
 - Created: 2026-11-29
 

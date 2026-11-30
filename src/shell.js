@@ -25,13 +25,11 @@ function el(tag, attrs = {}, ...children) {
  * @returns {{ root: HTMLElement, tabButtons: Map<string, HTMLButtonElement>,
  *             panels: Map<string, HTMLElement>, switchTab: (string) => void,
  *             showError: (string) => void, clearError: () => void,
- *             backButton: HTMLButtonElement,
  *             title: HTMLElement,
  *             toolbar: { root: HTMLElement, buttons: Map<string, HTMLButtonElement>, typeHost: HTMLElement },
  *             main: { canvasPanel: HTMLElement, textPanel: HTMLElement },
  *             sidebar: { root: HTMLElement },
- *             modal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement, body: HTMLElement, status: HTMLElement },
- *             exportModal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement, text: HTMLElement, warnings: HTMLElement, copyButton: HTMLButtonElement } }}
+ *             modal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement, body: HTMLElement }}}
  */
 export function createShell(root) {
   root.replaceChildren();
@@ -47,7 +45,7 @@ export function createShell(root) {
   });
   const toolbarActions = el("div", { class: "toolbar__actions" });
   const toolbarButtons = new Map();
-  for (const action of ["new", "clear", "save", "import", "export", "library"]) {
+  for (const action of ["new", "clear", "save", "library"]) {
     const button = el("button", {
       class: "toolbar-button",
       type: "button",
@@ -61,12 +59,6 @@ export function createShell(root) {
   appHeader.append(title, toolbar);
 
   // ── tabs (below the toolbar) ─────────────────────────────────────────
-  const backButton = el("button", {
-    class: "back-button hidden",
-    dataset: { role: "back-button" },
-    type: "button",
-  }, "← Back to parent");
-
   const tabButtons = new Map();
   const tablistInner = el("div", { class: "tablist", role: "tablist" });
   for (const name of TABS) {
@@ -75,7 +67,7 @@ export function createShell(root) {
     tabButtons.set(name, button);
     tablistInner.append(button);
   }
-  const tabs = el("div", { class: "tabs" }, backButton, tablistInner);
+  const tabs = el("div", { class: "tabs" }, tablistInner);
 
   // ── main editing area ────────────────────────────────────────────────
   const canvasPanel = el("section", { class: "tab-panel", dataset: { tabPanel: "canvas" } },
@@ -98,10 +90,6 @@ export function createShell(root) {
 
   // ── library modal (hidden until the Library button is clicked) ────────
   const modalBody = el("div", { class: "modal__body", dataset: { role: "modal-body" } });
-  const modalStatus = el("div", {
-    class: "modal__status",
-    dataset: { role: "library-status" },
-  });
   const modalPanel = el("div", {
     class: "modal__panel",
     role: "dialog",
@@ -114,7 +102,6 @@ export function createShell(root) {
       type: "button",
       dataset: { role: "modal-close" },
     }, "Close")),
-    modalStatus,
     modalBody);
   const modal = el("div", {
     class: "modal hidden",
@@ -163,47 +150,12 @@ export function createShell(root) {
     }
   }
 
-  // ── export modal (hidden until the Export button is clicked) ─────────
-  const exportText = el("pre", { class: "export-modal__text", dataset: { role: "export-text" } }, "");
-  const exportWarnings = el("div", { class: "export-modal__warnings", dataset: { role: "export-warnings" } });
-  const exportCopy = el("button", {
-    class: "modal__close export-modal__copy",
-    type: "button",
-    dataset: { role: "export-copy" },
-  }, "Copy to clipboard");
-  const exportPanel = el("div", {
-    class: "modal__panel export-modal",
-    role: "dialog",
-    "aria-modal": "true",
-    "aria-label": "Export",
-  }, el("header", { class: "modal__header" },
-    el("h2", {}, "Export"),
-    el("button", {
-      class: "modal__close",
-      type: "button",
-      dataset: { role: "export-modal-close" },
-    }, "Close")),
-    el("div", { class: "modal__body export-modal__body" },
-      exportWarnings,
-      exportText,
-      el("div", { class: "export-modal__actions" }, exportCopy)));
-  const exportModal = el("div", {
-    class: "modal hidden",
-    dataset: { role: "export-modal" },
-  }, el("div", {
-    class: "modal__backdrop",
-    dataset: { role: "export-modal-backdrop" },
-  }), exportPanel);
-
-  root.append(exportModal);
-
   return {
     root,
     tabButtons,
     switchTab,
     showError,
     clearError,
-    backButton,
     setDiagramName,
     title,
     toolbar: { root: toolbar, buttons: toolbarButtons, typeHost },
@@ -214,15 +166,6 @@ export function createShell(root) {
       backdrop: modal.querySelector('[data-role="modal-backdrop"]'),
       closeButton: modal.querySelector('[data-role="modal-close"]'),
       body: modalBody,
-      status: modalStatus,
-    },
-    exportModal: {
-      root: exportModal,
-      backdrop: exportModal.querySelector('[data-role="export-modal-backdrop"]'),
-      closeButton: exportModal.querySelector('[data-role="export-modal-close"]'),
-      text: exportText,
-      warnings: exportWarnings,
-      copyButton: exportCopy,
     },
   };
 }

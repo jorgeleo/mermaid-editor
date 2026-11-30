@@ -228,7 +228,6 @@ describe("state: palette and properties", () => {
     expect(a.palette()).toEqual([
       { op: "addState", label: "State" },
       { op: "addTransition", label: "Transition" },
-      { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
     ]);
   });
 
@@ -288,36 +287,5 @@ describe("state: locate", () => {
     const svg = makeSvg();
     expect(a.locate(svg, "Z")).toBeNull();
     expect(a.locate(svg, "edge9")).toBeNull();
-  });
-});
-
-
-describe("sub-diagram chip (ADR-0004)", () => {
-  it("offers the Sub-diagram chip as the last palette item", () => {
-    const items = a.palette();
-    expect(items[items.length - 1]).toEqual({
-      op: "addOperation",
-      kind: "subDiagram",
-      label: "Sub-diagram",
-    });
-  });
-
-  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('stateDiagram-v2\n  A --> B\n', { op: "addOperation", kind: "subDiagram" });
-    expect(next).toBe('stateDiagram-v2\n  A --> B\n%% sub-diagram: ""\n');
-  });
-
-  it("appends a named reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('stateDiagram-v2\n  A --> B\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
-    expect(next).toBe('stateDiagram-v2\n  A --> B\n%% sub-diagram: "Alpha"\n');
-  });
-
-  it("rewrites the reference line in place with setSubDiagramName", () => {
-    const next = a.apply("stateDiagram-v2\n  A --> B\n%% sub-diagram: \"\"\n", {
-      op: "setSubDiagramName",
-      name: "",
-      newName: "Beta",
-    });
-    expect(next).toBe("stateDiagram-v2\n  A --> B\n%% sub-diagram: \"Beta\"\n");
   });
 });

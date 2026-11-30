@@ -5,10 +5,10 @@
 // diagram loaded from text remains visible and is identified as read-only;
 // it can still be changed to an interactive type after confirmation.
 //
-// Element properties: when the canvas reports a selection, one control per
-// schema field (from the current adapter's `properties()`) is rendered and
-// edits are reported as `{ id, key, value }` — the sync layer maps those to
-// adapter operations. No selection → a hint, no fields.
+// Element properties: when the canvas reports a selection, the current
+// adapter's schema is rendered as a two-column table. Multi-row values open a
+// small row editor; edits are reported as `{ id, key, value }` for the sync
+// layer to map to adapter operations. No selection → a hint, no fields.
 
 import { TYPES } from "../model/types.js";
 
@@ -21,7 +21,7 @@ import { TYPES } from "../model/types.js";
  *   confirm?: (message: string) => boolean,
  *   onTypeChange?: (type: string) => void,
  *   onDirectionChange?: (direction: string) => void,
- *   onFieldChange?: ({id: string, key: string, value: string} | null) => void,
+ *   onFieldChange?: ({id: string, key: string, value: string | string[]} | null) => void,
  * }} options
  */
 export function createPropertiesView({
@@ -75,9 +75,71 @@ export function createPropertiesView({
   fields.dataset.role = "props-fields";
   fields.className = "props-fields";
 
+  const rowsDialog = document.createElement("div");
+  rowsDialog.className = "modal hidden property-rows";
+  rowsDialog.dataset.role = "rows-dialog";
+  rowsDialog.setAttribute("aria-hidden", "true");
+
+  const rowsPanel = document.createElement("section");
+  rowsPanel.className = "modal__panel property-rows__panel";
+  rowsPanel.setAttribute("role", "dialog");
+  rowsPanel.setAttribute("aria-modal", "true");
+
+  const rowsTitle = document.createElement("h2");
+  rowsTitle.id = "property-rows-title";
+  const closeRowsButton = document.createElement("button");
+  closeRowsButton.type = "button";
+  closeRowsButton.className = "modal__close";
+  closeRowsButton.dataset.role = "close-rows";
+  closeRowsButton.textContent = "Close";
+  const rowsHeader = document.createElement("header");
+  rowsHeader.className = "modal__header";
+  rowsHeader.append(rowsTitle, closeRowsButton);
+
+  const rowsTable = document.createElement("table");
+  rowsTable.className = "property-rows__table";
+  rowsTable.dataset.role = "rows-table";
+  const rowsHead = document.createElement("thead");
+  const rowsHeadLine = document.createElement("tr");
+  const rowsLabelHead = document.createElement("th");
+  rowsLabelHead.scope = "col";
+  const rowsActionHead = document.createElement("th");
+  rowsActionHead.scope = "col";
+  rowsActionHead.textContent = "Actions";
+  rowsHeadLine.append(rowsLabelHead, rowsActionHead);
+  rowsHead.append(rowsHeadLine);
+  const rowsBody = document.createElement("tbody");
+  rowsTable.append(rowsHead, rowsBody);
+
+  const addRowButton = document.createElement("button");
+  addRowButton.type = "button";
+  addRowButton.className = "property-rows__add";
+  addRowButton.dataset.role = "add-row";
+  const rowsModalBody = document.createElement("div");
+  rowsModalBody.className = "modal__body property-rows__body";
+  rowsModalBody.append(rowsTable, addRowButton);
+
+  const rowsFooter = document.createElement("footer");
+  rowsFooter.className = "property-rows__footer";
+  const cancelRowsButton = document.createElement("button");
+  cancelRowsButton.type = "button";
+  cancelRowsButton.className = "modal__close";
+  cancelRowsButton.dataset.role = "cancel-rows";
+  cancelRowsButton.textContent = "Cancel";
+  const saveRowsButton = document.createElement("button");
+  saveRowsButton.type = "button";
+  saveRowsButton.className = "toolbar-button";
+  saveRowsButton.dataset.role = "save-rows";
+  saveRowsButton.textContent = "Save";
+  rowsFooter.append(cancelRowsButton, saveRowsButton);
+  rowsPanel.append(rowsHeader, rowsModalBody, rowsFooter);
+  const rowsBackdrop = document.createElement("div");
+  rowsBackdrop.className = "modal__backdrop";
+  rowsDialog.append(rowsBackdrop, rowsPanel);
+
   if (typeHost === host) root.append(typeRow, typeStatus, directionRow);
   else typeHost.append(typeRow, typeStatus, directionRow);
-  root.append(hint, fields);
+  root.append(hint, fields, rowsDialog);
   host.append(root);
 
   /** @type {string} the type the diagram currently is */
@@ -156,6 +218,103 @@ export function createPropertiesView({
   let element = null;
   /** @type {Array<object>} */
   let schema = [];
+  let activeRowsEditor = null;
+  let activeEditButton = null;
+
+  function hideRowsDialog(restoreFocus = false) {
+    rowsDialog.classList.add("hidden");
+    rowsDialog.setAttribute("aria-hidden", "true");
+    rowsBody.replaceChildren();
+    activeRowsEditor = null;
+    const focusTarget = activeEditButton;
+    activeEditButton = null;
+    if (restoreFocus && focusTarget?.isConnected) focusTarget.focus();
+  }
+
+  function appendRowsEditorRow(value, rowLabel, index) {
+    const row = document.createElement("tr");
+    const valueCell = document.createElement("td");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = value;
+    input.dataset.role = "row-value";
+    input.setAttribute("aria-label", `${rowLabel} ${index + 1}`);
+    valueCell.append(input);
+
+    const actionCell = document.createElement("td");
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "property-rows__delete";
+    deleteButton.dataset.role = "delete-row";
+    deleteButton.setAttribute("aria-label", `Delete ${rowLabel.toLowerCase()} ${index + 1}`);
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => {
+      row.remove();
+      [...rowsBody.querySelectorAll("tr")].forEach((remainingRow, rowIndex) => {
+        remainingRow.querySelector('[data-role="row-value"]')
+          ?.setAttribute("aria-label", `${rowLabel} ${rowIndex + 1}`);
+        remainingRow.querySelector('[data-role="delete-row"]')
+          ?.setAttribute("aria-label", `Delete ${rowLabel.toLowerCase()} ${rowIndex + 1}`);
+      });
+    });
+    actionCell.append(deleteButton);
+    row.append(valueCell, actionCell);
+    rowsBody.append(row);
+    return input;
+  }
+
+  function openRowsEditor(button, field, rawValue) {
+    const rowLabel = field.rowLabel ?? field.label.replace(/s$/, "");
+    const values = Array.isArray(rawValue)
+      ? rawValue.map((value) => String(value ?? ""))
+      : rawValue == null || String(rawValue) === ""
+        ? []
+        : String(rawValue).split("\n");
+    activeRowsEditor = { id: element.id, key: field.key, rowLabel };
+    activeEditButton = button;
+    rowsTitle.textContent = field.label;
+    rowsPanel.setAttribute("aria-labelledby", rowsTitle.id);
+    rowsLabelHead.textContent = rowLabel;
+    addRowButton.textContent = `Add ${rowLabel.toLowerCase()}`;
+    rowsBody.replaceChildren();
+    values.forEach((value, index) => appendRowsEditorRow(value, rowLabel, index));
+    rowsDialog.classList.remove("hidden");
+    rowsDialog.setAttribute("aria-hidden", "false");
+    (rowsBody.querySelector('[data-role="row-value"]') ?? addRowButton).focus();
+  }
+
+  function updateRowsEditButton(button, field, values) {
+    const rowCount = values.length;
+    const rowCountLabel = rowCount === 1 ? "1 row" : `${rowCount} rows`;
+    button.textContent = rowCount ? `Edit (${rowCountLabel})` : "Edit rows";
+    button.setAttribute("aria-label", `Edit ${field.label}${rowCount ? ` (${rowCountLabel})` : ""}`);
+  }
+
+  addRowButton.addEventListener("click", () => {
+    if (!activeRowsEditor) return;
+    const input = appendRowsEditorRow("", activeRowsEditor.rowLabel, rowsBody.children.length);
+    input.focus();
+  });
+  const cancelRowsEdit = () => hideRowsDialog(true);
+  closeRowsButton.addEventListener("click", cancelRowsEdit);
+  cancelRowsButton.addEventListener("click", cancelRowsEdit);
+  rowsBackdrop.addEventListener("click", cancelRowsEdit);
+  rowsPanel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") cancelRowsEdit();
+  });
+  saveRowsButton.addEventListener("click", () => {
+    if (!activeRowsEditor) return;
+    const { id, key } = activeRowsEditor;
+    const value = [...rowsBody.querySelectorAll('[data-role="row-value"]')]
+      .map((input) => input.value.trim())
+      .filter(Boolean);
+    const field = schema.find((candidate) => candidate.key === key);
+    const editButton = activeEditButton;
+    if (element?.id === id) element[key] = value;
+    hideRowsDialog(true);
+    if (field && editButton) updateRowsEditButton(editButton, field, value);
+    onFieldChange?.({ id, key, value });
+  });
 
   /**
    * Show the properties for the selected element (or none).
@@ -163,6 +322,7 @@ export function createPropertiesView({
    * @param {Array<object> | null} nextSchema property fields for that element
    */
   function setSelection(next, nextSchema) {
+    if (activeRowsEditor) hideRowsDialog(false);
     element = next ?? null;
     schema = element ? (nextSchema ?? []) : [];
     renderFields();
@@ -175,17 +335,49 @@ export function createPropertiesView({
     fields.classList.toggle("hidden", !visible);
     if (!visible) return;
 
+    const table = document.createElement("table");
+    table.className = "props-table";
+    table.dataset.role = "props-table";
+    const caption = document.createElement("caption");
+    caption.className = "visually-hidden";
+    caption.textContent = "Element properties";
+    const header = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    const propertyHead = document.createElement("th");
+    propertyHead.scope = "col";
+    propertyHead.textContent = "Property";
+    const valueHead = document.createElement("th");
+    valueHead.scope = "col";
+    valueHead.textContent = "Value";
+    headerRow.append(propertyHead, valueHead);
+    header.append(headerRow);
+    const body = document.createElement("tbody");
+    table.append(caption, header, body);
+
     for (const field of schema) {
-      const row = document.createElement("label");
-      row.className = "prop-row";
-      row.append(Object.assign(document.createElement("span"), { textContent: field.label }));
+      const row = document.createElement("tr");
+      const labelCell = document.createElement("th");
+      labelCell.scope = "row";
+      const valueCell = document.createElement("td");
+      const controlId = `property-${field.key}`;
+      labelCell.textContent = field.label;
 
       const rawValue = element[field.key];
       const initial =
         rawValue != null ? (Array.isArray(rawValue) ? rawValue.join("\n") : String(rawValue)) : "";
 
       let control;
-      if (field.kind === "select") {
+      if (field.kind === "rows") {
+        control = document.createElement("button");
+        control.type = "button";
+        control.className = "props-table__edit";
+        control.dataset.role = "multirow-edit";
+        const rows = Array.isArray(rawValue)
+          ? rawValue.map((value) => String(value ?? "")).filter((value) => value.trim())
+          : initial ? initial.split("\n").filter((value) => value.trim()) : [];
+        updateRowsEditButton(control, field, rows);
+        control.addEventListener("click", () => openRowsEditor(control, field, element?.[field.key]));
+      } else if (field.kind === "select") {
         control = document.createElement("select");
         for (const option of field.options ?? []) {
           const opt = document.createElement("option");
@@ -202,12 +394,23 @@ export function createPropertiesView({
         control.value = initial;
       }
       control.dataset.key = field.key;
-      control.addEventListener("change", () => {
-        onFieldChange?.({ id: element.id, key: field.key, value: control.value });
-      });
-      row.append(control);
-      fields.append(row);
+      control.id = controlId;
+      if (field.kind !== "rows") {
+        labelCell.replaceChildren();
+        const label = document.createElement("label");
+        label.htmlFor = controlId;
+        label.textContent = field.label;
+        labelCell.append(label);
+        control.addEventListener("change", () => {
+          if (element) element[field.key] = control.value;
+          onFieldChange?.({ id: element.id, key: field.key, value: control.value });
+        });
+      }
+      valueCell.append(control);
+      row.append(labelCell, valueCell);
+      body.append(row);
     }
+    fields.append(table);
   }
 
   /** Update the selector after the model's type has actually changed. */

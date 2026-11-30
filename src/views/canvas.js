@@ -13,7 +13,6 @@
 // same overlay by the sync layer, not here.
 
 import { createOverlay } from "./overlay.js";
-import { listSubDiagramReferences } from "../adapters/line.js";
 
 const CONNECTOR_KINDS = new Set(["edge", "relationship", "transition", "message"]);
 
@@ -23,7 +22,6 @@ const CONNECTOR_KINDS = new Set(["edge", "relationship", "transition", "message"
  *   integration: import("../integration/mermaid.js").MermaidIntegration,
  *   adapter: object,
  *   onSelect?: (element: {id: string, kind?: string} | null) => void,
- *   onSymbolClick?: (name: string, index?: number) => void,
  *   overlay?: ReturnType<typeof createOverlay>,
  * }} options
  */
@@ -32,7 +30,6 @@ export function createCanvasView({
   integration,
   adapter: adapterOption,
   onSelect,
-  onSymbolClick,
   overlay,
 }) {
   const canvas = document.createElement("div");
@@ -41,9 +38,7 @@ export function createCanvasView({
   svgHost.className = "canvas__svg";
   const overlayHost = document.createElement("div");
   overlayHost.className = "canvas__overlay";
-  const symbolsHost = document.createElement("div");
-  symbolsHost.className = "canvas__symbols hidden";
-  canvas.append(svgHost, overlayHost, symbolsHost);
+  canvas.append(svgHost, overlayHost);
   host.append(canvas);
 
   const overlayApi = overlay ?? createOverlay(overlayHost, { dropTarget: host });
@@ -72,7 +67,6 @@ export function createCanvasView({
       selectedId = null;
       overlayApi.setBoxes([]);
       overlayApi.highlight(null);
-      bindSymbols("");
       onSelect?.(null);
       return { ok: true };
     }
@@ -85,31 +79,12 @@ export function createCanvasView({
     return result;
   }
 
-  /** Re-bind the sub-diagram symbol strip for the given text. */
-  function bindSymbols(text) {
-    const refs = listSubDiagramReferences(text);
-    symbolsHost.replaceChildren();
-    for (const ref of refs) {
-      const symbol = document.createElement("button");
-      symbol.type = "button";
-      symbol.className = "canvas__symbol";
-      symbol.title = "Sub-diagram";
-      symbol.dataset.name = ref.name;
-      symbol.textContent = ref.name;
-      symbol.addEventListener("click", () => onSymbolClick?.(ref.name, ref.index));
-      symbolsHost.append(symbol);
-    }
-    symbolsHost.classList.toggle("hidden", refs.length === 0);
-  }
-
   /** Re-bind overlay boxes from the adapter for the given text. */
   function bind(text) {
     if (!adapter) {
-      bindSymbols("");
       overlayApi.setBoxes([]);
       return;
     }
-    bindSymbols(text);
     const svg = svgHost.querySelector("svg");
     if (!svg) {
       overlayApi.setBoxes([]);
@@ -168,7 +143,6 @@ export function createCanvasView({
       selectedId = null;
       overlayApi.setBoxes([]);
       overlayApi.highlight(null);
-      bindSymbols(""); // deferred / read-only: no sub-diagram strip
       return;
     }
     if (lastText !== "") bind(lastText);

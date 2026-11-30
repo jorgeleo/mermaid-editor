@@ -1,15 +1,15 @@
 # ADR-0004: Sub-diagram references are canonical text comments
 
-- Status: Accepted
+- Status: Superseded (2026-11-30)
 - Date: 2026-11-29
 
 ## Context
 
-The Block Diagrams / Sub-diagram feature ([Sub-diagrams and Block Diagrams](../features/sub-diagrams-and-block-diagrams.md)) adds the ability to embed named sub-diagrams inside any supported diagram. Users edit both the parent and its sub-diagrams in the visual editor while the mermaid text remains the canonical, copyable, version-control-friendly representation (ADR-0001). The question is *where* the reference from a parent diagram to a sub-diagram lives: in the canonical text, or in UI-level editor state.
+This decision records the original design for embedding named sub-diagrams inside diagrams. That functionality was removed on 2026-11-30 while a different design is developed. This ADR is retained as history; it is not an active contract.
 
 Storing the reference in editor state alone would mean it cannot be copied from the text tab, would not survive export, and would duplicate the link in two places. A dedicated non-comment line (e.g. `sub-diagram: "Name"`) is also rejected: it is not a valid mermaid statement for these diagram types, so the parent diagram would never parse and render.
 
-## Decision
+## Original decision (retired)
 
 A sub-diagram reference is stored in the canonical mermaid text as a mermaid comment line:
 
@@ -17,9 +17,11 @@ A sub-diagram reference is stored in the canonical mermaid text as a mermaid com
 %% sub-diagram: "<name>"
 ```
 
-*(Accepted 2026-11-29.)*
+*(Accepted 2026-11-29; superseded 2026-11-30.)*
 
-It is a plain `%%` comment — mermaid parses and renders it as nothing — so:
+The original implementation treated this as a special editor comment. The current editor treats it as an ordinary Mermaid comment and assigns it no navigation or data-model behavior. A future redesign may choose a different representation.
+
+The original rationale was:
 
 - the text tab remains the canonical source of truth (ADR-0001) and the parent diagram still renders;
 - every registered adapter recognizes and round-trips the line (a new shared contract, not per-type branching);
@@ -31,7 +33,7 @@ It is a plain `%%` comment — mermaid parses and renders it as nothing — so:
 
 - Benefits: the text tab, export, and library all see the same link; no second representation to keep in sync.
 - Costs and risks: every adapter must recognize the comment line (a shared contract — kept in the line core, not per-adapter copies). The line is invisible in the render, so it is addressed via an overlay symbol (see the feature document), not by canvas geometry.
-- Follow-up work: the feature plan details the per-type mapping and the palette/overlay behavior for the symbol.
+- Supersession: sub-diagram navigation and markdown import/export were removed; see the historical [implementation plan](../features/sub-diagrams-and-block-diagrams.plan.md).
 
 ## Alternatives considered
 
@@ -42,6 +44,6 @@ It is a plain `%%` comment — mermaid parses and renders it as nothing — so:
 ## Related documents
 
 - [Baseline Editor](../features/baseline-editor.md) — Part 1 scope (6 interactive types); this ADR extends it to +Block.
-- [Sub-diagrams and Block Diagrams](../features/sub-diagrams-and-block-diagrams.md) — the feature.
+- [Block Diagrams](../features/block-diagrams.md) — the active block-diagram feature, without sub-diagram behavior.
 - [Architecture](../ARCHITECTURE.md) — contracts section.
 - [ADR-0001](ADR-0001-mermaid-text-is-canonical.md) — text is canonical.

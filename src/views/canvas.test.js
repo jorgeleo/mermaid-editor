@@ -228,62 +228,11 @@ describe("canvas: setAdapter (type switches)", () => {
   });
 });
 
-// ── symbol strip (task 3.1) ──────────────────────────────────────────────
-
-describe("canvas: symbol strip", () => {
-  it("is hidden before any render", () => {
+describe("canvas: removed sub-diagram symbols", () => {
+  it("keeps a legacy reference comment as text without creating a symbol", async () => {
     makeView();
-    expect(host.querySelector(".canvas__symbols").classList.contains("hidden")).toBe(true);
-  });
-
-  it("renders one square per reference, titled Sub-diagram", async () => {
-    makeView();
-    await view.render('flowchart TD\n%% sub-diagram: "child"\n%% sub-diagram: "grandchild"');
-    const symbols = host.querySelectorAll(".canvas__symbol");
-    expect(symbols).toHaveLength(2);
-    expect([...symbols].map((s) => s.title)).toEqual(["Sub-diagram", "Sub-diagram"]);
-    expect([...symbols].map((s) => s.textContent)).toEqual(["child", "grandchild"]);
-  });
-
-  it("renders an empty square per reference with no name", async () => {
-    makeView();
-    await view.render('flowchart TD\n%% sub-diagram: ""');
-    const symbol = host.querySelector(".canvas__symbol");
-    expect(symbol).not.toBeNull();
-    expect(symbol.title).toBe("Sub-diagram");
-    expect(symbol.textContent.trim()).toBe("");
-  });
-
-  it("updates the strip on re-render", async () => {
-    makeView();
-    await view.render('flowchart TD\n%% sub-diagram: "a"');
-    expect(host.querySelectorAll(".canvas__symbol")).toHaveLength(1);
-    await view.render('flowchart TD\n%% sub-diagram: "b"\n%% sub-diagram: ""');
-    expect(host.querySelectorAll(".canvas__symbol")).toHaveLength(2);
-    expect(host.querySelector(".canvas__symbol").textContent).toBe("b");
-  });
-
-  it("hides the strip when all references are removed", async () => {
-    makeView();
-    await view.render('flowchart TD\n%% sub-diagram: "a"');
-    expect(host.querySelector(".canvas__symbols").classList.contains("hidden")).toBe(false);
-    await view.render("flowchart TD");
-    expect(host.querySelector(".canvas__symbols").classList.contains("hidden")).toBe(true);
-    expect(host.querySelectorAll(".canvas__symbol")).toHaveLength(0);
-  });
-
-  it("keeps the last good strip when the reload fails", async () => {
-    makeView();
-    await view.render('flowchart TD\n%% sub-diagram: "a"');
-    await view.render("BROKEN");
-    expect(host.querySelectorAll(".canvas__symbol")).toHaveLength(1);
-  });
-
-  it("clicking a symbol calls onSymbolClick with the name", async () => {
-    const seen = [];
-    makeView({ onSymbolClick: (name) => seen.push(name) });
     await view.render('flowchart TD\n%% sub-diagram: "child"');
-    host.querySelector(".canvas__symbol").dispatchEvent(new Event("click"));
-    expect(seen).toEqual(["child"]);
+    expect(host.querySelector(".canvas__symbols")).toBeNull();
+    expect(host.querySelector(".canvas__symbol")).toBeNull();
   });
 });

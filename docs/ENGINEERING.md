@@ -39,8 +39,8 @@ test/e2e/           Playwright browser acceptance tests
 |---|---|---|---|
 | Whole app | Manual smoke: open the app, create a diagram via drag-and-drop, edit the text, refresh to confirm autosave | Open `index.html` (or any static server) in a modern browser | No — manual sweep pending (task 19 of the [Baseline Editor plan](features/baseline-editor.plan.md)) |
 | Text ↔ canvas sync | Bidirectional editing, blank clearing, invalid-text recovery, and last-good rendering | `npm run test:e2e` plus `npm test` | Chromium paths pass; other-browser manual sweep remains pending |
-| Browser acceptance | Exercise documented visible workflows in a real Chromium browser, including all six interactive types, editor sync, connectors, and sub-diagram navigation | `npm run test:e2e` | 9 Playwright cases passed in Chromium (2026-11-30); Firefox/Safari sweep pending |
-| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | 23 files, 427 tests passed (2026-11-30) |
+| Browser acceptance | Exercise documented visible workflows in a real Chromium browser, including all six interactive types, editor sync, connectors, and the local library | `npm run test:e2e` | 10 Playwright cases passed in Chromium (2026-11-30); Firefox/Safari sweep pending |
+| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | 22 files, 345 tests passed (2026-11-30) |
 | Syntax / lint | None yet — a linter would be another dev-only tool; open | — | Open |
 
 ## Security and privacy practices

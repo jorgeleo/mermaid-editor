@@ -173,6 +173,12 @@ describe("class: setMembers / setProperty", () => {
         value: "+x: int\n+y: int",
       })
     ).toContain("+x: int");
+    expect(a.apply("classDiagram\n  class P {\n    +old: string\n  }", {
+      op: "setProperty",
+      id: "P",
+      key: "members",
+      value: ["+x: int", "+y: int"],
+    })).toContain("+y: int");
     expect(
       a.apply(TEXT, { op: "setProperty", id: "P--Q", key: "label", value: "extends" })
     ).toContain("P <|-- Q: extends");
@@ -188,10 +194,13 @@ describe("class: palette and properties", () => {
   it("offers Class and Relationship palette items", () => {
     const ops = a.palette().map((item) => item.op);
     expect(ops).toEqual(expect.arrayContaining(["addClass", "addRelationship"]));
+    expect(a.palette().some((item) => item.label === "Sub-diagram")).toBe(false);
   });
 
-  it("offers a members field for classes and label + arrow for relationships", () => {
-    expect(a.properties({ id: "A", kind: "class" }).map((f) => f.key)).toEqual(["members"]);
+  it("offers a multi-row members field for classes and label + arrow for relationships", () => {
+    expect(a.properties({ id: "A", kind: "class" })).toEqual([
+      { key: "members", label: "Members", kind: "rows", rowLabel: "Member" },
+    ]);
     expect(a.properties({ id: "A--B", kind: "relationship" }).map((f) => f.key)).toEqual([
       "label",
       "arrow",
@@ -231,36 +240,5 @@ describe("class: locate", () => {
   it("returns null for unknown ids", () => {
     expect(a.locate(makeSvg(), "Z")).toBeNull();
     expect(a.locate(makeSvg(), "Z--Y")).toBeNull();
-  });
-});
-
-
-describe("sub-diagram chip (ADR-0004)", () => {
-  it("offers the Sub-diagram chip as the last palette item", () => {
-    const items = a.palette();
-    expect(items[items.length - 1]).toEqual({
-      op: "addOperation",
-      kind: "subDiagram",
-      label: "Sub-diagram",
-    });
-  });
-
-  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('classDiagram\n  A <|-- B\n', { op: "addOperation", kind: "subDiagram" });
-    expect(next).toBe('classDiagram\n  A <|-- B\n%% sub-diagram: ""\n');
-  });
-
-  it("appends a named reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('classDiagram\n  A <|-- B\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
-    expect(next).toBe('classDiagram\n  A <|-- B\n%% sub-diagram: "Alpha"\n');
-  });
-
-  it("rewrites the reference line in place with setSubDiagramName", () => {
-    const next = a.apply("classDiagram\n  A <|-- B\n%% sub-diagram: \"\"\n", {
-      op: "setSubDiagramName",
-      name: "",
-      newName: "Beta",
-    });
-    expect(next).toBe("classDiagram\n  A <|-- B\n%% sub-diagram: \"Beta\"\n");
   });
 });

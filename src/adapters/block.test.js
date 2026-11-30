@@ -222,7 +222,7 @@ describe("block: ops", () => {
     );
   });
 
-  it("offers every supported block shape, a section, and a sub-diagram", () => {
+  it("offers every supported block shape and a section", () => {
     const items = a.palette();
     expect(items.filter((i) => i.kind === "block").map((i) => i.args.shape)).toEqual([
       "rect",
@@ -238,7 +238,7 @@ describe("block: ops", () => {
       "cylinder",
       "flag",
     ]);
-    expect(items.slice(-2).map((i) => i.kind)).toEqual(["section", "subDiagram"]);
+    expect(items.at(-1).kind).toBe("section");
   });
 
   it("gives a block an ID and a Label field; a section only an ID", () => {
@@ -277,7 +277,7 @@ describe("block: registry", () => {
     const caps = capabilities("block");
     expect(caps.interactive).toBe(true);
     expect(caps.adapter).toBe(a);
-    expect(caps.palette).toHaveLength(14);
+    expect(caps.palette).toHaveLength(13);
   });
 
   it("leaves deferred catalog types read-only", () => {
@@ -290,12 +290,4 @@ describe("block: registry", () => {
     }
   });
 
-  it("rewrites the reference line in place with setSubDiagramName", () => {
-    const next = a.apply("block-beta\n  a[\"A\"]\n%% sub-diagram: \"\"\n", {
-      op: "setSubDiagramName",
-      name: "",
-      newName: "Beta",
-    });
-    expect(next).toBe("block-beta\n  a[\"A\"]\n%% sub-diagram: \"Beta\"\n");
-  });
 });

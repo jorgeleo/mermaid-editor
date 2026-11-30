@@ -19,8 +19,6 @@ import {
   joinLines,
   hasTrailingNewline,
   insertAfter,
-  appendSubDiagramReference,
-  setSubDiagramName,
 } from "./line.js";
 
 // Arrow tokens, longest first. A bare `-` is accepted only as a standalone
@@ -603,32 +601,6 @@ function apply(text, op) {
       break;
     }
 
-    case "addOperation": {
-
-      if (op.kind !== "subDiagram") throw new Error(`sequence adapter: unknown addOperation kind "${op.kind}"`);
-
-      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
-
-      next = appendSubDiagramReference(next, name);
-
-      changed = true;
-
-      break;
-
-    }
-
-    case "setSubDiagramName": {
-      // Rewrite the reference in place: the clicked line when the caller
-      // passes an index, otherwise every line with the old name.
-      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
-      if (nextRefs.some((entry, i) => entry !== next[i])) {
-        next = nextRefs;
-        changed = true;
-      }
-      break;
-    }
-
-
     default:
       throw new Error(`sequence adapter: unknown op "${op.op}"`);
   }
@@ -647,7 +619,6 @@ function palette() {
     { op: "addParticipant", label: "Participant" },
     { op: "addMessage", label: "Message" },
     { op: "addNote", label: "Note" },
-    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

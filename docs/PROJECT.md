@@ -14,7 +14,7 @@ The editor runs entirely client-side in plain JavaScript. There is no backend.
   - Work in progress survives page refreshes (browser autosave).
   - Diagrams can be saved with a name and reloaded from the user's browser (a personal library).
 - Current scope:
-  - The canvas renders the Mermaid diagram types recognized by the pinned library. Interactive canvas editing is available for six types: flowchart, sequence, class, state, ER, and Block. The other 26 catalogued types, including Git Graph, render read-only. *(Implemented 2026-11-29 — [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md); refined 2026-11-29 to move Git Graph to read-only.)*
+  - The canvas renders the Mermaid diagram types recognized by the pinned library. Interactive canvas editing is available for six types: flowchart, sequence, class, state, ER, and Block. The other 26 catalogued types, including Git Graph, render read-only. *(Implemented 2026-11-29; refined 2026-11-29 to move Git Graph to read-only. See [Block Diagrams](features/block-diagrams.md).)*
   - The page header shows `Mermaid Sketcher - <diagram name>`; the top toolbar holds unlabeled diagram-type and direction dropdowns plus editing actions. The type selector lists only the six interactive types. The direction dropdown is always visible and is disabled for types without direction support.
   - Two tabs: the visual canvas and the editable mermaid text.
   - Browser-only, zero npm dependencies, no build step; Mermaid and CodeMirror are loaded from pinned CDN versions.
@@ -48,7 +48,6 @@ Main workflows:
 | Last good diagram | The most recently parsed successfully diagram; what the canvas shows while the text tab is invalid. |
 | Named diagram | A diagram saved with a name in the user's local library (localStorage). |
 | Draft | The currently open diagram, autosaved to the browser so a refresh never loses work. |
-| Sub-diagram | A named diagram that a parent diagram embeds via a comment reference line (`%% sub-diagram: "<name>"`) in its mermaid text; the user navigates into it to view and edit it, back to the parent at any time. *(Implemented — see [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md).)* |
 | Type change | Mermaid declares the type in the text, so changing the type invalidates the content. The editor confirms, then starts an empty diagram of the new type. |
 
 Invariant: the canvas never blanks or shows a broken state because of an invalid edit — it always shows the last good diagram until valid content (text or canvas operation) arrives again.

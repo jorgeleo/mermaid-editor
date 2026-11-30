@@ -4,7 +4,7 @@
 
 Implemented (2026-11-29). The repository contains the working shell, model, persistence, Mermaid integration, views, and six interactive adapters (flowchart, sequence, class, state, ER, Block). Git Graph remains detectable and renderable but is read-only on the canvas; it retains direction support. The other 25 catalogued types render read-only via the registry's interactivity rule. The decisions marked *Accepted* below are confirmed; automatic overlay tracking during SVG resizes remains open.
 
-The [Sub-diagrams and Block Diagrams](features/sub-diagrams-and-block-diagrams.md) feature is implemented (2026-11-29): `block` is interactive, every adapter recognizes the sub-diagram reference line, and the toolbar / sidebar / library-modal flow (New/Clear/Save/Import/Export/Library) is in place. The type selector offers six editable types. Unlabeled type and direction dropdowns sit in the toolbar; direction remains visible and is disabled when the selected type has no direction support.
+Block diagrams are interactive alongside the five baseline types (see [Block Diagrams](features/block-diagrams.md)). The toolbar provides New/Clear/Save/Library actions; the library opens in a modal. The type selector offers six editable types. Unlabeled type and direction dropdowns sit in the toolbar; direction remains visible and is disabled when the selected type has no direction support. Sub-diagram navigation and markdown import/export were removed on 2026-11-30 pending a redesigned feature; legacy `%% sub-diagram:` lines are ordinary Mermaid comments.
 
 ## System overview
 
@@ -21,8 +21,8 @@ A single-page browser application in plain JavaScript: no framework, no build st
 | Palette | Shows every addable element supported by the active adapter as an icon card; provides drag sources. Flowchart and Block expose their supported node shapes individually. | Document model (diagram type), type adapters |
 | Properties panel | Edits the selected element's properties. | Document model |
 | Persistence | Manages the localStorage library of named diagrams and the autosaved draft of the open diagram; versioned payload shape. | Document model |
-| Type adapters | One module per diagram type: maps the parsed/rendered diagram to canvas elements, and applies canvas operations by producing valid mermaid text. Every adapter also round-trips the sub-diagram reference line via the shared line core. | Document model, mermaid integration |
-| Header + toolbar + library modal | Shows `Mermaid Sketcher - <diagram name>`, offers unlabeled type and direction dropdowns plus New/Clear/Save/Import/Export/Library controls, and hosts the library, export and import modal views. The direction dropdown is disabled for types without direction support. | Document model, persistence, adapters |
+| Type adapters | One module per diagram type: maps the parsed/rendered diagram to canvas elements and applies canvas operations by producing valid mermaid text. Unrecognized lines pass through according to each adapter's text contract. | Document model, mermaid integration |
+| Header + toolbar + library modal | Shows `Mermaid Sketcher - <diagram name>`, offers unlabeled type and direction dropdowns plus New/Clear/Save/Library controls, and hosts the library view. The direction dropdown is disabled for types without direction support. | Document model, persistence, adapters |
 
 ## Data flow and contracts
 
@@ -34,7 +34,7 @@ Two symmetric loops, both routed through the document model:
 Contracts:
 
 - The document model is the only owner of the mermaid text. Views read it and send it operations; views never serialize or mutate text directly.
-- Sub-diagram references are canonical text too: a mermaid comment line (`%% sub-diagram: "<name>"` — [ADR-0004](decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted) that every adapter recognizes and round-trips. (Accepted 2026-11-29 with the feature.)
+- Legacy lines such as `%% sub-diagram: "<name>"` are ordinary Mermaid comments. They have no editor navigation or data-model behavior.
 - No view renders a diagram from its own state — the canvas always renders the model's current text through the mermaid integration. One rendering path keeps the two tabs consistent by construction.
 - Persistence stores the model payload (mermaid text + type + version) as the autosave draft, plus the named library of such payloads — never a second representation of the diagram.
 
@@ -50,13 +50,13 @@ Contracts:
 - [ADR-0001: Mermaid text is the canonical representation of the diagram](decisions/ADR-0001-mermaid-text-is-canonical.md) — Accepted
 - [ADR-0002: The text tab uses an editor library](decisions/ADR-0002-text-editor-library.md) — Accepted (CodeMirror 5.65.21)
 - [ADR-0003: Dev-only test tooling](decisions/ADR-0003-dev-only-test-tooling.md) — Accepted
-- [ADR-0004: Sub-diagram references are canonical text comments](decisions/ADR-0004-sub-diagram-references-are-canonical-text.md) — Accepted
+- [ADR-0004: Sub-diagram references are canonical text comments](decisions/ADR-0004-sub-diagram-references-are-canonical-text.md) — Superseded (2026-11-30)
 - The template for further decisions is in [decisions/ADR-TEMPLATE.md](decisions/ADR-TEMPLATE.md).
 
 ## Open architecture questions
 
 - **Structured access to parsed diagrams:** mermaid exposes no stable public AST. Resolved for the six interactive types: hand-rolled line-oriented parsers that pass unrecognized lines through unchanged (see the [Baseline Editor plan](features/baseline-editor.plan.md)). Still open for the 26 read-only types (hand-rolled parser, introspection of mermaid internals, or a hybrid — decide per type when their feature is planned).
 - **Node positions and layout:** mermaid computes node positions itself, so a dragged node position generally has no equivalent in mermaid text. Decide what "move" means per type: a structural operation (e.g., reordering within a direction), a visual-only transform that never touches the text, or unsupported. The baseline (v1) ships without repositioning ([Baseline Editor](features/baseline-editor.md)); the decision remains for a later version.
-- **Per-type element model:** what a draggable "element" is differs widely (flowchart: nodes/edges; gantt: dated tasks; pie: labeled percentages). The six interactive types are defined in the [Baseline Editor plan](features/baseline-editor.plan.md) and [Sub-diagrams and Block Diagrams plan](features/sub-diagrams-and-block-diagrams.plan.md); the 26 read-only types each need an explicit definition before their feature can be planned.
+- **Per-type element model:** what a draggable "element" is differs widely (flowchart: nodes/edges; gantt: dated tasks; pie: labeled percentages). The six interactive types are defined in the [Baseline Editor plan](features/baseline-editor.plan.md) and [Block Diagrams](features/block-diagrams.md); the 26 read-only types each need an explicit definition before their feature can be planned.
 - **Mermaid version pinning:** resolved — pinned at 12.3.0 (latest stable; v13 is alpha, ESM/bundler-only and incompatible with the no-build CDN approach). Keep the pin current within the v12 line; a major upgrade is a decision requiring its own review.
 - **Overlay geometry:** hit boxes now map rendered SVG element bounds into the canvas coordinate space and rebind after renders and tab switches. Automatic tracking during responsive SVG resizes remains open.

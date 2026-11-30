@@ -117,10 +117,16 @@ describe("properties: element fields", () => {
     expect(host.querySelector('[data-role="props-fields"] input')).toBeNull();
   });
 
-  it("renders one input per schema field for the selected element", () => {
+  it("renders each schema field as a label and control row in a table", () => {
     const view = makeView();
     view.setSelection({ id: "A", kind: "node" }, schema);
     const fields = host.querySelector('[data-role="props-fields"]');
+    const table = fields.querySelector('[data-role="props-table"]');
+    expect(table?.tagName).toBe("TABLE");
+    const rows = [...table.querySelectorAll("tbody tr")];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.cells[0].textContent)).toEqual(["Label", "Shape"]);
+    expect(rows.every((row) => row.cells.length === 2)).toBe(true);
     expect(fields.querySelectorAll("input")).toHaveLength(1);
     expect(fields.querySelectorAll("select")).toHaveLength(1);
     const textInput = fields.querySelector("input");
@@ -155,23 +161,32 @@ describe("properties: element fields", () => {
     expect(host.querySelector('[data-role="props-hint"]')).not.toBeNull();
   });
 
-  it("renders a textarea for multi-line fields, joining array values with newlines", () => {
+  it("edits multi-row fields in a popup with add and delete actions", () => {
     const onFieldChange = vi.fn();
     const view = makeView({ onFieldChange });
     view.setSelection(
       { id: "P", kind: "class", members: ["+a: int", "+b: string"] },
-      [{ key: "members", label: "Members", kind: "textarea" }]
+      [{ key: "members", label: "Members", kind: "rows", rowLabel: "Member" }]
     );
-    const textarea = host.querySelector('[data-role="props-fields"] textarea');
-    expect(textarea).not.toBeNull();
-    expect(textarea.getAttribute("data-key")).toBe("members");
-    expect(textarea.value).toBe("+a: int\n+b: string");
-    textarea.value = "+a: int\n+c: bool";
-    textarea.dispatchEvent(new Event("change"));
+    const edit = host.querySelector('[data-role="multirow-edit"][data-key="members"]');
+    expect(edit.textContent).toContain("2");
+    edit.click();
+
+    const dialog = host.querySelector('[data-role="rows-dialog"]');
+    expect(dialog.classList.contains("hidden")).toBe(false);
+    const rowInputs = () => [...dialog.querySelectorAll('[data-role="row-value"]')];
+    expect(rowInputs().map((input) => input.value)).toEqual(["+a: int", "+b: string"]);
+    dialog.querySelector('[data-role="add-row"]').click();
+    expect(rowInputs()).toHaveLength(3);
+    rowInputs()[2].value = "+c: bool";
+    dialog.querySelectorAll('[data-role="delete-row"]')[1].click();
+    expect(rowInputs().map((input) => input.value)).toEqual(["+a: int", "+c: bool"]);
+    dialog.querySelector('[data-role="save-rows"]').click();
     expect(onFieldChange).toHaveBeenCalledWith({
       id: "P",
       key: "members",
-      value: "+a: int\n+c: bool",
+      value: ["+a: int", "+c: bool"],
     });
+    expect(dialog.classList.contains("hidden")).toBe(true);
   });
 });

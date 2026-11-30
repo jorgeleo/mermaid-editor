@@ -4,8 +4,8 @@
 // element), so this adapter builds on the shared line core: `parseLine`
 // recognizes the lines it manipulates (header, columns, blocks with shapes
 // and spans, plain `a --> b` edges, section openers and closers) and
-// everything else — `space` lines, `style`, block arrows, the `%% sub-diagram:`
-// reference line, comments, and anything else — round-trips as `raw` and
+// everything else — `space` lines, `style`, block arrows, comments, and
+// anything else — round-trips as `raw` and
 // survives every operation byte-for-byte.
 //
 // Rendered-SVG contract (verified against the mermaid 12.3.0 source):
@@ -18,8 +18,6 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
-  appendSubDiagramReference,
-  setSubDiagramName,
 } from "./line.js";
 
 // Shape brackets, most specific opener first so `(((` wins over `((`.
@@ -391,25 +389,7 @@ function apply(text, op) {
         break;
       }
 
-      if (kind === "subDiagram") {
-        const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
-        next = appendSubDiagramReference(next, name);
-        changed = true;
-        break;
-      }
-
-      throw new Error(`block adapter: unknown addOperation kind "${kind}"`);
-    }
-
-    case "setSubDiagramName": {
-      // Rewrite the reference in place: the clicked line when the caller
-      // passes an index, otherwise every line with the old name.
-      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
-      if (nextRefs.some((entry, i) => entry !== next[i])) {
-        next = nextRefs;
-        changed = true;
-      }
-      break;
+          throw new Error(`block adapter: unknown addOperation kind "${kind}"`);
     }
 
     case "remove": {
@@ -554,7 +534,6 @@ function palette() {
       args: { shape, label: "Block" },
     })),
     { op: "addOperation", kind: "section", label: "Section" },
-    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 

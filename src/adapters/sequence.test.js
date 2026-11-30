@@ -242,6 +242,7 @@ describe("sequence: palette and properties", () => {
   it("offers Participant, Message, and Note palette items", () => {
     const ops = a.palette().map((item) => item.op);
     expect(ops).toEqual(expect.arrayContaining(["addParticipant", "addMessage", "addNote"]));
+    expect(ops).not.toContain("addOperation");
   });
 
   it("offers a label for participants, text + arrow for messages, text for notes", () => {
@@ -301,36 +302,5 @@ describe("sequence: locate", () => {
   it("returns null for unknown ids", () => {
     expect(a.locate(makeSvg(), "Zed")).toBeNull();
     expect(a.locate(makeSvg(), "i9")).toBeNull();
-  });
-});
-
-
-describe("sub-diagram chip (ADR-0004)", () => {
-  it("offers the Sub-diagram chip as the last palette item", () => {
-    const items = a.palette();
-    expect(items[items.length - 1]).toEqual({
-      op: "addOperation",
-      kind: "subDiagram",
-      label: "Sub-diagram",
-    });
-  });
-
-  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('sequenceDiagram\n  A -> B: hi\n', { op: "addOperation", kind: "subDiagram" });
-    expect(next).toBe('sequenceDiagram\n  A -> B: hi\n%% sub-diagram: ""\n');
-  });
-
-  it("appends a named reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('sequenceDiagram\n  A -> B: hi\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
-    expect(next).toBe('sequenceDiagram\n  A -> B: hi\n%% sub-diagram: "Alpha"\n');
-  });
-
-  it("rewrites the reference line in place with setSubDiagramName", () => {
-    const next = a.apply("sequenceDiagram\n  A -> B: hi\n%% sub-diagram: \"\"\n", {
-      op: "setSubDiagramName",
-      name: "",
-      newName: "Beta",
-    });
-    expect(next).toBe("sequenceDiagram\n  A -> B: hi\n%% sub-diagram: \"Beta\"\n");
   });
 });

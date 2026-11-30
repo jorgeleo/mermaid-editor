@@ -230,6 +230,23 @@ describe("er: setCardinality / setProperty", () => {
     });
     expect(out).toBe("erDiagram\n  USER {\n    int age PK\n  }\n  USER ||--|| ORDER : r\n");
   });
+
+  it("accepts attribute rows and removes the block when the last row is deleted", () => {
+    const text = "erDiagram\n  USER {\n    string name\n  }\n";
+    const withRows = a.apply(text, {
+      op: "setProperty",
+      id: "USER",
+      key: "attributes",
+      value: ["int age PK", "string email UK"],
+    });
+    expect(withRows).toBe("erDiagram\n  USER {\n    int age PK\n    string email UK\n  }\n");
+    expect(a.apply(withRows, {
+      op: "setProperty",
+      id: "USER",
+      key: "attributes",
+      value: [],
+    })).toBe("erDiagram\n  USER\n");
+  });
 });
 
 // ── palette / properties / locate ────────────────────────────────────────
@@ -239,7 +256,6 @@ describe("er: palette and properties", () => {
     expect(a.palette()).toEqual([
       { op: "addEntity", label: "Entity" },
       { op: "addRelationship", label: "Relationship" },
-      { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
     ]);
   });
 
@@ -253,9 +269,9 @@ describe("er: palette and properties", () => {
     expect(cardA.options).toContain("o{");
   });
 
-  it("gives entities an attributes textarea", () => {
+  it("gives entities a multi-row attributes editor", () => {
     expect(a.properties({ id: "A", kind: "entity" })).toEqual([
-      { key: "attributes", label: "Attributes", kind: "textarea" },
+      { key: "attributes", label: "Attributes", kind: "rows", rowLabel: "Attribute" },
     ]);
   });
 
@@ -298,36 +314,5 @@ describe("er: locate", () => {
     const svg = makeSvg();
     expect(a.locate(svg, "Z")).toBeNull();
     expect(a.locate(svg, "Z--ORDER")).toBeNull();
-  });
-});
-
-
-describe("sub-diagram chip (ADR-0004)", () => {
-  it("offers the Sub-diagram chip as the last palette item", () => {
-    const items = a.palette();
-    expect(items[items.length - 1]).toEqual({
-      op: "addOperation",
-      kind: "subDiagram",
-      label: "Sub-diagram",
-    });
-  });
-
-  it("appends an empty-name reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('erDiagram\n  A ||--|| B : r\n', { op: "addOperation", kind: "subDiagram" });
-    expect(next).toBe('erDiagram\n  A ||--|| B : r\n%% sub-diagram: ""\n');
-  });
-
-  it("appends a named reference line on addOperation kind: subDiagram", () => {
-    const next = a.apply('erDiagram\n  A ||--|| B : r\n', { op: "addOperation", kind: "subDiagram", name: "Alpha" });
-    expect(next).toBe('erDiagram\n  A ||--|| B : r\n%% sub-diagram: "Alpha"\n');
-  });
-
-  it("rewrites the reference line in place with setSubDiagramName", () => {
-    const next = a.apply("erDiagram\n  A ||--|| B : r\n%% sub-diagram: \"\"\n", {
-      op: "setSubDiagramName",
-      name: "",
-      newName: "Beta",
-    });
-    expect(next).toBe("erDiagram\n  A ||--|| B : r\n%% sub-diagram: \"Beta\"\n");
   });
 });

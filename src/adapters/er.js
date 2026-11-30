@@ -35,8 +35,6 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
-  appendSubDiagramReference,
-  setSubDiagramName,
 } from "./line.js";
 
 // An entity name: identifier characters, optionally dotted. The real lexer
@@ -458,8 +456,8 @@ function apply(text, op) {
       }
 
       if (key === "attributes") {
-        const attributes = String(value ?? "")
-          .split("\n")
+        const attributes = (Array.isArray(value) ? value : String(value ?? "").split("\n"))
+          .map((line) => String(line))
           .map((line) => line.trim())
           .filter(Boolean);
         return apply(text, { op: "setAttributes", id, attributes });
@@ -485,6 +483,17 @@ function apply(text, op) {
         afterStart = j < next.length ? j + 1 : next.length;
       }
 
+      if (attributes.length === 0) {
+        if (!entityEntry.block) break;
+        next = [
+          ...next.slice(0, idx),
+          synthEntry(`${pad}${id}`, { kind: "entity", id, block: false }),
+          ...next.slice(afterStart),
+        ];
+        changed = true;
+        break;
+      }
+
       next = [
         ...next.slice(0, idx),
         synthEntry(`${pad}${id} {`, { kind: "entity", id, block: true }),
@@ -495,32 +504,6 @@ function apply(text, op) {
       changed = true;
       break;
     }
-
-    case "addOperation": {
-
-      if (op.kind !== "subDiagram") throw new Error(`er adapter: unknown addOperation kind "${op.kind}"`);
-
-      const name = op.name != null && String(op.name).trim() !== "" ? String(op.name).trim() : "";
-
-      next = appendSubDiagramReference(next, name);
-
-      changed = true;
-
-      break;
-
-    }
-
-    case "setSubDiagramName": {
-      // Rewrite the reference in place: the clicked line when the caller
-      // passes an index, otherwise every line with the old name.
-      const nextRefs = setSubDiagramName(next, op.name, op.newName, op.index ?? null);
-      if (nextRefs.some((entry, i) => entry !== next[i])) {
-        next = nextRefs;
-        changed = true;
-      }
-      break;
-    }
-
 
     default:
       throw new Error(`er adapter: unknown op "${op.op}"`);
@@ -536,7 +519,6 @@ function palette() {
   return [
     { op: "addEntity", label: "Entity" },
     { op: "addRelationship", label: "Relationship" },
-    { op: "addOperation", kind: "subDiagram", label: "Sub-diagram" },
   ];
 }
 
@@ -554,7 +536,7 @@ function properties(element) {
       { key: "cardB", label: "Cardinality (right)", kind: "select", options: [...CARDINALITIES] },
     ];
   }
-  return [{ key: "attributes", label: "Attributes", kind: "textarea" }];
+  return [{ key: "attributes", label: "Attributes", kind: "rows", rowLabel: "Attribute" }];
 }
 
 /**

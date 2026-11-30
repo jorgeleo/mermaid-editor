@@ -46,12 +46,12 @@ test("shows the six interactive types and documented palette sizes", async ({ pa
   await directionSelector.selectOption("RL");
   await expect.poll(() => editorValue(page)).toContain("flowchart RL");
 
-  await expect(page.locator(".palette-item")).toHaveCount(54);
-  await expect(page.getByRole("button", { name: "Sub-diagram", exact: true })).toBeVisible();
+  await expect(page.locator(".palette-item")).toHaveCount(53);
+  await expect(page.getByRole("button", { name: "Sub-diagram", exact: true })).toHaveCount(0);
 
   page.once("dialog", (dialog) => dialog.accept());
   await typeSelector.selectOption("block");
-  await expect(page.locator(".palette-item")).toHaveCount(14);
+  await expect(page.locator(".palette-item")).toHaveCount(13);
   await expect(page.locator('[data-role="direction-selector"]')).toBeDisabled();
 });
 
@@ -169,6 +169,34 @@ test("renders and selects an element in every interactive diagram type", async (
   }
 });
 
+test("edits ER entity attributes as rows in a popup", async ({ page }) => {
+  await setSource(page, "erDiagram\n  CUSTOMER\n");
+  await page.locator('[data-tab="canvas"]').click();
+  await page.locator('.canvas-box[data-id="CUSTOMER"]').click();
+
+  await page.locator('[data-role="multirow-edit"][data-key="attributes"]').click();
+  const dialog = page.locator('[data-role="rows-dialog"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("dialog", { name: "Attributes" })).toBeVisible();
+
+  await dialog.locator('[data-role="add-row"]').click();
+  await dialog.locator('[data-role="row-value"]').nth(0).fill("int id PK");
+  await dialog.locator('[data-role="add-row"]').click();
+  await dialog.locator('[data-role="row-value"]').nth(1).fill("string email");
+  await dialog.getByRole("button", { name: "Delete attribute 1" }).click();
+  await expect(dialog.locator('[data-role="row-value"]')).toHaveCount(1);
+  await dialog.locator('[data-role="save-rows"]').click();
+
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => editorValue(page)).toContain("string email");
+  await expect.poll(() => editorValue(page)).not.toContain("int id PK");
+  const editAttributes = page.locator('[data-role="multirow-edit"][data-key="attributes"]');
+  await expect(editAttributes).toHaveText("Edit (1 row)");
+  await editAttributes.click();
+  await expect(dialog.locator('[data-role="row-value"]')).toHaveValue("string email");
+  await dialog.locator('[data-role="cancel-rows"]').click();
+});
+
 test("adds a palette item to the text and canvas for all six interactive types", async ({ page }) => {
   const stubs = [
     "flowchart TD\n",
@@ -192,26 +220,16 @@ test("adds a palette item to the text and canvas for all six interactive types",
   }
 });
 
-test("navigates into a saved sub-diagram and exports its linked section", async ({ page }) => {
-  page.once("dialog", (dialog) => dialog.accept("Child Diagram"));
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator('[data-role="app-title"]')).toHaveText("Mermaid Sketcher - Child Diagram");
-  await page.getByRole("button", { name: "New", exact: true }).click();
-
-  const parent = 'flowchart LR\n  A --> B\n%% sub-diagram: "Child Diagram"';
-  await setSource(page, parent);
+test("keeps legacy sub-diagram comments inert and omits their former controls", async ({ page }) => {
+  const source = 'flowchart LR\n  A --> B\n%% sub-diagram: "Child Diagram"';
+  await setSource(page, source);
   await page.locator('[data-tab="canvas"]').click();
-  await page.getByRole("button", { name: "Child Diagram", exact: true }).click();
-  await expect(page.locator('[data-role="app-title"]')).toHaveText("Mermaid Sketcher - Child Diagram");
-  await expect(page.locator('[data-role="back-button"]')).toBeVisible();
-
-  await page.locator('[data-role="back-button"]').click();
-  await expect(page.locator('[data-role="app-title"]')).toHaveText("Mermaid Sketcher - Untitled");
-  await expect.poll(() => editorValue(page)).toBe(parent);
-
-  await page.getByRole("button", { name: "Export", exact: true }).click();
-  await expect(page.locator('[data-role="export-text"]')).toContainText("## Sub-diagram: Child Diagram");
-  await expect(page.locator('[data-role="export-text"]')).toContainText("mermaid-editor-name:");
+  await expect(page.locator(".canvas__symbol, .canvas__symbols")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Child Diagram", exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-role="back-button"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCount(0);
+  await expect.poll(() => editorValue(page)).toBe(source);
 });
 
 test("renders Git Graph as read-only while allowing its documented direction change", async ({ page }) => {

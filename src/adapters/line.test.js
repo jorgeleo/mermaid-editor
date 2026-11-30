@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { splitLines, parseLines, renderLine, joinLines, roundTrip } from "./line.js";
+import { splitLines, parseLines, renderLine, joinLines, roundTrip, insertAfter, removeEntries } from "./line.js";
 
 // A minimal fake of a per-type line parser (what each adapter provides).
 const fakeParseLine = (line) => {
@@ -90,100 +90,11 @@ describe("line core: apply operations", () => {
   });
 });
 
-// Imported at the bottom to keep the fakes above reading as the "adapter side".
-import { insertAfter, removeEntries } from "./line.js";
-
-describe("line core: sub-diagram references", () => {
-  it("recognizes `%% sub-diagram: \"Name\"` as a subDiagram entry with the trimmed name", () => {
-    const entries = parseLines('%% sub-diagram: "My Diagram"', fakeParseLine);
-    expect(entries[0].kind).toBe("subDiagram");
-    expect(entries[0].name).toBe("My Diagram");
-    expect(entries[0].raw).toBe('%% sub-diagram: "My Diagram"');
-  });
-
-  it("trims whitespace inside the quotes", () => {
-    const entries = parseLines('%% sub-diagram: "  Spaced  "', fakeParseLine);
-    expect(entries[0].kind).toBe("subDiagram");
-    expect(entries[0].name).toBe("Spaced");
-    // the raw line is preserved byte-for-byte
-    expect(entries[0].raw).toBe('%% sub-diagram: "  Spaced  "');
-  });
-
-  it("preserves the indent of an indented reference line", () => {
-    const entries = parseLines('  %% sub-diagram: "Indented"', fakeParseLine);
-    expect(entries[0]).toMatchObject({ kind: "subDiagram", name: "Indented", indent: 2 });
-  });
-
-  it("tolerates an empty or whitespace-only name", () => {
-    const entries = parseLines('%% sub-diagram: ""\n%% sub-diagram: "   "', fakeParseLine);
-    expect(entries[0]).toMatchObject({ kind: "subDiagram", name: "" });
-    expect(entries[1]).toMatchObject({ kind: "subDiagram", name: "" });
-  });
-
-  it("leaves ordinary comments untouched", () => {
-    const entries = parseLines('%% note\n%% sub-diagram: notastring\n%% sub-diagram: "a" trailing', fakeParseLine);
-    expect(entries.map((e) => e.kind)).toEqual(["comment", "comment", "comment"]);
-  });
-
-  it("lists references in source order with their line index", () => {
-    expect(listSubDiagramReferences('%% sub-diagram: "Alpha"\nitem A\n%% sub-diagram: "Beta"\n')).toEqual([
-      { name: "Alpha", index: 0 },
-      { name: "Beta", index: 2 },
-    ]);
-    expect(listSubDiagramReferences("")).toEqual([]);
-    expect(listSubDiagramReferences("item A\n%% note\n")).toEqual([]);
-  });
-
-  it("round-trips the reference line byte-for-byte", () => {
-    const text = 'flowchart TD\n  A --> B\n\n%% sub-diagram: "Alpha"\n%% sub-diagram: "Beta"\n';
-    expect(roundTrip(text, fakeParseLine, fakeRenderLine)).toBe(text);
-  });
-
-  it("appends a reference line at the end", () => {
-    const entries = parseLines("item A", fakeParseLine);
-    const out = appendSubDiagramReference(entries, "Alpha");
-    expect(joinLines(out, fakeRenderLine)).toBe('item A\n%% sub-diagram: "Alpha"');
-  });
-
-  it("removes every entry with the given name; a missing name is a no-op", () => {
-    const entries = parseLines('%% sub-diagram: "Alpha"\nitem A\n%% sub-diagram: "Alpha"\n%% sub-diagram: "Beta"', fakeParseLine);
-    const out = removeSubDiagramReference(entries, "Alpha");
-    expect(out.map((e) => e.kind)).toEqual(["item", "subDiagram"]);
-    expect(out[1].name).toBe("Beta");
-    const unchanged = removeSubDiagramReference(entries, "Gamma");
-    expect(unchanged).toHaveLength(4);
-    expect(joinLines(unchanged, fakeRenderLine)).toBe(joinLines(entries, fakeRenderLine));
-  });
-
-  it("renames a reference in place (preserving indent), leaving others alone", () => {
-    const entries = parseLines('  %% sub-diagram: "Old"\n%% sub-diagram: "Other"', fakeParseLine);
-    const out = setSubDiagramName(entries, "Old", "New");
-    expect(out[0]).toMatchObject({ kind: "subDiagram", name: "New", indent: 2 });
-    expect(out[0].raw).toBe('  %% sub-diagram: "New"');
-    expect(out[1]).toMatchObject({ kind: "subDiagram", name: "Other" });
-    // renaming to the same name is a no-op
-    const unchanged = setSubDiagramName(entries, "Old", "Old");
-    expect(joinLines(unchanged, fakeRenderLine)).toBe(joinLines(entries, fakeRenderLine));
-    // a missing name is a no-op
-    const noMatch = setSubDiagramName(entries, "Missing", "New");
-    expect(joinLines(noMatch, fakeRenderLine)).toBe(joinLines(entries, fakeRenderLine));
-  });
-
-  it("rejects a name that cannot be represented in the line", () => {
-    expect(() => appendSubDiagramReference([], 'bad"name')).toThrow();
-    expect(() => setSubDiagramName([], "a", 'bad"name')).toThrow();
-  });
-
-  it("renames exactly one reference line when an index is given", () => {
-    const entries = parseLines('%% sub-diagram: ""\n%% sub-diagram: ""', fakeParseLine);
-    const out = setSubDiagramName(entries, "", "child", 1);
-    expect(out[0].name).toBe("");
-    expect(out[1].name).toBe("child");
-    expect(out[1].raw).toBe('%% sub-diagram: "child"');
-    // a non-matching index is a no-op
-    const untouched = setSubDiagramName(entries, "", "child", 99);
-    expect(joinLines(untouched, fakeRenderLine)).toBe(joinLines(entries, fakeRenderLine));
+describe("line core: comments", () => {
+  it("treats old sub-diagram references as ordinary comments", () => {
+    const text = '%% sub-diagram: "Name"';
+    const entries = parseLines(text, fakeParseLine);
+    expect(entries[0].kind).toBe("comment");
+    expect(joinLines(entries, fakeRenderLine)).toBe(text);
   });
 });
-
-import { listSubDiagramReferences, appendSubDiagramReference, removeSubDiagramReference, setSubDiagramName } from "./line.js";
