@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { splitLines, parseLines, renderLine, joinLines, roundTrip, insertAfter, removeEntries } from "./line.js";
+import {
+  splitLines,
+  parseLines,
+  renderLine,
+  joinLines,
+  roundTrip,
+  insertAfter,
+  removeEntries,
+  listDiagramLinks,
+} from "./line.js";
 
 // A minimal fake of a per-type line parser (what each adapter provides).
 const fakeParseLine = (line) => {
@@ -96,5 +105,17 @@ describe("line core: comments", () => {
     const entries = parseLines(text, fakeParseLine);
     expect(entries[0].kind).toBe("comment");
     expect(joinLines(entries, fakeRenderLine)).toBe(text);
+  });
+
+  it("lists valid editor-owned diagram links from comments in source order", () => {
+    const text = `flowchart TD
+%% mermaid-sketcher-link: {"id":"A","name":"Child"}
+%% mermaid-sketcher-link: {broken json}
+%% mermaid-sketcher-link: {"id":"B","name":"Grandchild"}
+`;
+    expect(listDiagramLinks(text)).toEqual([
+      { id: "A", name: "Child" },
+      { id: "B", name: "Grandchild" },
+    ]);
   });
 });

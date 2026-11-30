@@ -1,6 +1,6 @@
 # Implementation Plan: Sub-diagrams and Block Diagrams
 
-- Historical implementation record. Sub-diagram functionality was removed on 2026-11-30 pending a different design; the active Block scope is documented in [Block Diagrams](block-diagrams.md). The tasks below describe the superseded implementation and are not current requirements.
+- Historical implementation record. The `%% sub-diagram:` navigation workflow was retired on 2026-11-30. Markdown library import/export has since been reintroduced around node Link properties; see [Markdown Library Import and Export](markdown-import-export.md). The tasks below describe the superseded implementation and are not current requirements. Active Block scope is documented in [Block Diagrams](block-diagrams.md).
 - Original feature document: retired on 2026-11-30.
 - Status: Historical (originally completed 2026-11-29)
 - Review: Approved on 2026-11-29

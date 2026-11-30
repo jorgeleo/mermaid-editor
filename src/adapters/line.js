@@ -155,6 +155,13 @@ export function attachDiagramLinks(elements, entries) {
   return elements;
 }
 
+/** List the editor-owned node links embedded in canonical diagram text. */
+export function listDiagramLinks(text) {
+  return parseLines(text, () => null)
+    .map(parseDiagramLinkComment)
+    .filter(Boolean);
+}
+
 /** Rename link metadata after an adapter renames a node id. */
 export function renameDiagramLink(entries, oldId, newId) {
   return entries.map((entry) => {

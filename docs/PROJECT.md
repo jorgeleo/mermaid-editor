@@ -33,7 +33,7 @@ Main workflows:
 3. **Invalid text** — an error banner appears in the text tab; the canvas keeps the last valid diagram; sync resumes once the text is valid again.
 4. **Save / load** — save the diagram with a name into the local library (localStorage); load, rename, and delete diagrams from it.
 5. **Returning** — the last-open diagram is restored from its autosave draft; work in progress is never lost on refresh.
-6. **Hand-off** — copy the mermaid text from the text tab into the user's own documentation. (Image export not decided — see open questions.)
+6. **Markdown hand-off** — export the active diagram with every linked library diagram in recursive Markdown sections, or paste a Markdown document to import its Mermaid code blocks into the library. Same-name imports ask before overwriting.
 
 ## Domain language and rules
 
@@ -48,6 +48,7 @@ Main workflows:
 | Sync | Bidirectional live update: canvas edits regenerate the text; text edits re-render the canvas. |
 | Last good diagram | The most recently parsed successfully diagram; what the canvas shows while the text tab is invalid. |
 | Named diagram | A diagram saved with a name in the user's local library (localStorage). |
+| Markdown import/export | A portable Markdown document containing Mermaid code blocks for the selected diagram and its recursively linked library diagrams. |
 | Draft | The currently open diagram, autosaved to the browser so a refresh never loses work. |
 | Type change | Mermaid declares the type in the text, so changing the type invalidates the content. The editor confirms, then starts an empty diagram of the new type. |
 

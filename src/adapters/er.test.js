@@ -270,9 +270,15 @@ describe("er: palette and properties", () => {
   });
 
   it("gives entities a multi-row attributes editor", () => {
-    expect(a.properties({ id: "A", kind: "entity" })).toEqual([
-      { key: "attributes", label: "Attributes", kind: "rows", rowLabel: "Attribute" },
-    ]);
+    const fields = a.properties({ id: "A", kind: "entity" });
+    expect(fields.map((field) => field.key)).toEqual(["id", "attributes", "Link"]);
+    expect(fields.find((field) => field.key === "attributes")).toMatchObject({
+      label: "Attributes",
+      kind: "rows",
+      rowLabel: "Attribute",
+    });
+    expect(fields.find((field) => field.key === "attributes").columns.map((column) => column.key))
+      .toEqual(["type", "name", "key", "comment"]);
   });
 
   it("returns no fields for no selection", () => {

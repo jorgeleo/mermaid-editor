@@ -619,6 +619,42 @@ html, body {
   overflow-y: auto;
 }
 
+.markdown-dialog__help {
+  margin: 0 0 10px;
+  color: #57606a;
+  font-size: 13px;
+}
+
+.markdown-dialog__editor {
+  display: block;
+  width: 100%;
+  min-height: 54vh;
+  max-height: 64vh;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  color: inherit;
+  background: #f6f8fa;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre;
+  overflow: auto;
+}
+
+.markdown-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.markdown-dialog__status,
+.markdown-dialog__warnings {
+  margin: 10px 0 0;
+  color: #57606a;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+
 .panel h2 {
   margin: 0 0 8px;
   font-size: 13px;

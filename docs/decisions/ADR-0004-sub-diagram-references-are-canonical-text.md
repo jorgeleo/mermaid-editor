@@ -33,7 +33,7 @@ The original rationale was:
 
 - Benefits: the text tab, export, and library all see the same link; no second representation to keep in sync.
 - Costs and risks: every adapter must recognize the comment line (a shared contract — kept in the line core, not per-adapter copies). The line is invisible in the render, so it is addressed via an overlay symbol (see the feature document), not by canvas geometry.
-- Supersession: sub-diagram navigation and markdown import/export were removed; see the historical [implementation plan](../features/sub-diagrams-and-block-diagrams.plan.md).
+- Supersession: `%% sub-diagram:` navigation remains retired. Markdown import/export was reintroduced using node Link comments instead; see [Markdown Library Import and Export](../features/markdown-import-export.md) and the historical [implementation plan](../features/sub-diagrams-and-block-diagrams.plan.md).
 
 ## Alternatives considered
 

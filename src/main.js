@@ -23,11 +23,13 @@ import { createCanvasView } from "./views/canvas.js";
 import { createPalette } from "./views/palette.js";
 import { createPropertiesView } from "./views/properties.js";
 import { createLibraryView } from "./views/library.js";
+import { createMarkdownDialog } from "./views/markdown-dialog.js";
 import { MermaidIntegration } from "./integration/mermaid.js";
 import { Document } from "./model/document.js";
 import { Persistence } from "./model/persistence.js";
 import { getAdapter, capabilities } from "./adapters/registry.js";
 import { getType } from "./model/types.js";
+import { buildExportMarkdown, parseImportMarkdown } from "./model/markdown.js";
 import "./adapters/index.js"; // registers the available adapters
 
 /**
@@ -50,6 +52,7 @@ import "./adapters/index.js"; // registers the available adapters
  *   palette: object,
  *   properties: object,
  *   library: object,
+ *   markdownDialog: object,
  *   ready: Promise<unknown>,
  *   dispose: () => void,
  * }}
@@ -180,12 +183,75 @@ export function createApp({
     onNew: () => handleNew(),
     confirm,
   });
+  library.root.classList.add("hidden");
+
+  function handleImport(markdown) {
+    const { diagrams, warnings } = parseImportMarkdown(markdown);
+    let imported = 0;
+    let skipped = 0;
+    const statusWarnings = [...warnings];
+
+    for (const diagram of diagrams) {
+      const importedDocument = new Document({ name: diagram.name, text: diagram.text });
+      try {
+        persistence.save({ name: diagram.name, document: importedDocument });
+        imported += 1;
+        continue;
+      } catch (error) {
+        if (!/already exists/i.test(error?.message ?? "")) {
+          skipped += 1;
+          statusWarnings.push(`could not import "${diagram.name}"`);
+          continue;
+        }
+      }
+
+      const overwrite = confirm?.(`A diagram named "${diagram.name}" already exists. Overwrite it?`) ?? false;
+      if (!overwrite) {
+        skipped += 1;
+        continue;
+      }
+      try {
+        persistence.save({ name: diagram.name, document: importedDocument, overwrite: true });
+        imported += 1;
+      } catch (error) {
+        skipped += 1;
+        statusWarnings.push(`could not overwrite "${diagram.name}"`);
+      }
+    }
+
+    const summary = [`${imported} imported, ${skipped} skipped`, ...statusWarnings].join(" — ");
+    markdownDialog.setImportStatus(summary);
+    library.refresh?.();
+  }
+
+  const markdownDialog = createMarkdownDialog({ host: modalBody, onImport: handleImport });
 
   shell.toolbar.buttons.get("new").addEventListener("click", handleNew);
   shell.toolbar.buttons.get("clear").addEventListener("click", handleClear);
   shell.toolbar.buttons.get("save").addEventListener("click", handleSave);
   shell.toolbar.buttons.get("library").addEventListener("click", () => {
+    markdownDialog.hide();
+    library.root.classList.remove("hidden");
+    shell.modal.setTitle("Library");
     library.refresh?.();
+    setModal(true);
+  });
+  shell.toolbar.buttons.get("import").addEventListener("click", () => {
+    library.root.classList.add("hidden");
+    shell.modal.setTitle("Import Markdown");
+    markdownDialog.showImport();
+    setModal(true);
+  });
+  shell.toolbar.buttons.get("export").addEventListener("click", () => {
+    text.flush();
+    const { markdown, warnings } = buildExportMarkdown({
+      name: document.name,
+      text: document.text,
+      lookup: (name) => persistence.load(name),
+    });
+    library.root.classList.add("hidden");
+    shell.modal.setTitle("Export Markdown");
+    markdownDialog.showExport(markdown, warnings);
     setModal(true);
   });
   shell.modal.closeButton.addEventListener("click", () => setModal(false));
@@ -330,6 +396,7 @@ export function createApp({
     palette,
     properties,
     library,
+    markdownDialog,
     ready,
     dispose,
   };

@@ -1,12 +1,11 @@
 // Block adapter (task 2).
 //
-// Block diagrams are line-structured (each meaningful line declares one
-// element), so this adapter builds on the shared line core: `parseLine`
-// recognizes the lines it manipulates (header, columns, blocks with shapes
-// and spans, plain `a --> b` edges, section openers and closers) and
-// everything else — `space` lines, `style`, block arrows, comments, and
-// anything else — round-trips as `raw` and
-// survives every operation byte-for-byte.
+// Block diagrams are line-structured, so this adapter builds on the shared
+// line core: `parseLine` recognizes headers, columns, blocks with shapes and
+// spans, plain `a --> b` edges, and section openers and closers. A second pass
+// expands compact lines with multiple block statements. Other syntax — `space`
+// lines, styles, block arrows, comments, and anything else — round-trips as
+// `raw` and survives every operation byte-for-byte.
 //
 // Rendered-SVG contract (verified against the mermaid 12.3.0 source):
 //   blocks    → <g class="node default …" id="{diagramId}-{blockId}">
@@ -65,6 +64,23 @@ const HEADER_RE = /^(block-beta|block)\s*$/;
 
 // `columns N` or `columns auto`.
 const COLUMNS_RE = /^columns\s+(auto|\d+)\s*$/;
+
+const BLOCK_SEQUENCE_RESERVED = new Set([
+  "accDescr",
+  "accTitle",
+  "block",
+  "block-beta",
+  "class",
+  "classDef",
+  "click",
+  "columns",
+  "direction",
+  "end",
+  "linkStyle",
+  "space",
+  "style",
+  "title",
+]);
 
 // A section opener: `block:ID` or `block:ID:N` (id may not be a keyword).
 const BLOCK_START_RE = /^block:([A-Za-z0-9_][\w.-]*)(?::(\d+))?\s*$/;
@@ -158,6 +174,61 @@ function parseLine(trimmed) {
 }
 
 /**
+ * Split a compact line containing multiple block statements. Only complete
+ * block tokens are accepted; other raw Mermaid syntax stays pass-through.
+ */
+function parseBlockSequence(line) {
+  const statements = [];
+  let offset = 0;
+
+  while (offset < line.length) {
+    while (/\s/.test(line[offset] ?? "")) offset += 1;
+    if (offset >= line.length) break;
+
+    const start = offset;
+    const idMatch = line.slice(offset).match(/^([A-Za-z0-9_][\w.-]*)/);
+    if (!idMatch || BLOCK_SEQUENCE_RESERVED.has(idMatch[1])) return null;
+    const id = idMatch[1];
+    offset += id.length;
+
+    const bracket = findBracket(line.slice(offset));
+    if (bracket) {
+      const inner = line.slice(offset + bracket.open.length, offset + bracket.end).trim();
+      if (!/^".*"$/.test(inner)) return null;
+      offset += bracket.end + bracket.close.length;
+    }
+
+    const spanMatch = line.slice(offset).match(/^:(\d+)/);
+    if (spanMatch) offset += spanMatch[0].length;
+
+    const token = line.slice(start, offset);
+    const fields = parseLine(token);
+    if (!fields || fields.kind !== "block") return null;
+    statements.push({ token, fields });
+
+    if (offset < line.length && !/\s/.test(line[offset])) return null;
+  }
+
+  return statements.length > 1 ? statements : null;
+}
+
+/** Parse source lines, expanding compact sibling block statements. */
+function parseEntries(text) {
+  return parseLines(text, parseLine).flatMap((entry) => {
+    if (entry.kind !== "raw") return [entry];
+    const statements = parseBlockSequence(entry.trimmed);
+    if (!statements) return [entry];
+    const pad = " ".repeat(entry.indent);
+    return statements.map(({ token, fields }) => ({
+      ...entry,
+      raw: `${pad}${token}`,
+      trimmed: token,
+      ...fields,
+    }));
+  });
+}
+
+/**
  * Serialize one entry. Pass-through kinds use the original raw text.
  * @param {object} entry
  * @returns {string}
@@ -199,16 +270,20 @@ function render(entry) {
 function resolveEntries(entries) {
   const regions = [];
   const stack = [];
+  const openRegions = [];
   const out = entries.map((entry, index) => {
     const next = { ...entry };
     if (entry.kind === "blockStart") {
       next.inSection = stack.length > 0 ? stack[stack.length - 1] : null;
       stack.push(entry.id);
-      regions.push({ id: entry.id, start: index, end: null });
+      const region = { id: entry.id, start: index, end: null };
+      regions.push(region);
+      openRegions.push(region);
     } else if (entry.kind === "blockEnd") {
-      const region = regions[regions.length - 1];
-      // Only the innermost open region closes on `end`.
-      if (region && region.end === null) {
+      // Each `end` closes the most recently opened section, even after a
+      // nested section has already been closed.
+      const region = openRegions.pop();
+      if (region) {
         region.end = index;
         stack.pop();
       }
@@ -224,7 +299,7 @@ function resolveEntries(entries) {
 
 /** Parse a block diagram into its elements for overlay binding. */
 function parse(text) {
-  const { entries, regions } = resolveEntries(parseLines(text, parseLine));
+  const { entries } = resolveEntries(parseEntries(text));
 
   const headerEntry = entries.find((entry) => entry.kind === "header");
   const columnsEntry = entries.find((entry) => entry.kind === "columns");
@@ -341,7 +416,7 @@ function apply(text, op) {
   if (op.op === "setProperty" && op.key === "Link") {
     return setDiagramLink(text, parseLine, render, op.id, op.value);
   }
-  const { entries: rawEntries, regions } = resolveEntries(parseLines(text, parseLine));
+  const { entries: rawEntries, regions } = resolveEntries(parseEntries(text));
   const entries = rawEntries;
   let next = [...entries];
   let changed = false;

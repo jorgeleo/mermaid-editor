@@ -80,12 +80,26 @@ describe("block: parse", () => {
     expect(elements).toContain("b");
   });
 
-  it("round-trips a multi-statement line as raw (one-statement-per-line subset)", () => {
+  it("parses and edits multiple block statements on one line", () => {
     const text = `block-beta
   columns 3
   write["Write"] build["Build"]
 `;
     expect(roundTrip(text, a.parseLine, a.renderLine)).toBe(text);
+    expect(a.parse(text).blocks.map((block) => block.id)).toEqual(["write", "build"]);
+
+    const edited = a.apply(text, {
+      op: "setProperty",
+      kind: "block",
+      id: "build",
+      key: "label",
+      value: "Build tools",
+    });
+    expect(edited).toBe(`block-beta
+  columns 3
+  write["Write"]
+  build["Build tools"]
+`);
   });
 
   it("round-trips unrecognized lines byte-for-byte (style, block arrows, comments)", () => {
@@ -122,6 +136,32 @@ describe("block: parse", () => {
     expect(blocks.map((b) => b.id)).toEqual(["a", "b"]);
     expect(blocks[0]).toMatchObject({ shape: "rect", label: "App", span: null, inSection: "group" });
     expect(blocks[1]).toMatchObject({ shape: "cylinder", label: "Postgres", span: 2, inSection: "group" });
+  });
+
+  it("tracks nested sections and compact sibling blocks", () => {
+    const text = `block-beta
+  columns 1
+  block:app
+    columns 1
+    block:screen
+      columns 2
+      Header["Header / actions"]:2
+      Sidebar["Navigation"] Main["Main content"]
+    end
+    Footer["Footer"]
+  end
+  Outside["Outside"]
+`;
+    const parsed = a.parse(text);
+    const elements = Object.fromEntries(parsed.elements.map((element) => [element.id, element]));
+
+    expect(elements.app).toMatchObject({ kind: "section", inSection: null });
+    expect(elements.screen).toMatchObject({ kind: "section", inSection: "app" });
+    expect(elements.Header).toMatchObject({ kind: "block", inSection: "screen", span: 2 });
+    expect(elements.Sidebar).toMatchObject({ kind: "block", inSection: "screen", label: "Navigation" });
+    expect(elements.Main).toMatchObject({ kind: "block", inSection: "screen", label: "Main content" });
+    expect(elements.Footer).toMatchObject({ kind: "block", inSection: "app" });
+    expect(elements.Outside).toMatchObject({ kind: "block", inSection: null });
   });
 });
 
@@ -193,6 +233,23 @@ describe("block: ops", () => {
     expect(next).toBe('block-beta\n  a["A"]\n\n\n  b["B"]\n');
   });
 
+  it("removes only the selected outer section including nested sections", () => {
+    const text = `block-beta
+  block:app
+    block:screen
+      Header["Header"]
+      Sidebar["Navigation"] Main["Main content"]
+    end
+    Footer["Footer"]
+  end
+  Outside["Outside"]
+`;
+
+    const next = a.apply(text, { op: "remove", kind: "section", id: "app" });
+
+    expect(next).toBe('block-beta\n  Outside["Outside"]\n');
+  });
+
   it("removes a section's plain edges naming it", () => {
     const next = a.apply(
       "block-beta\n  block:services:2\n    columns 2\n    api[\"API\"]\n  end\n  services --> api\n",
@@ -241,12 +298,13 @@ describe("block: ops", () => {
     expect(items.at(-1).kind).toBe("section");
   });
 
-  it("gives a block an ID and a Label field; a section only an ID", () => {
+  it("gives blocks and sections their text and Link fields", () => {
     expect(a.properties({ id: "a", kind: "block" }).map((f) => f.key)).toEqual([
       "id",
       "label",
+      "Link",
     ]);
-    expect(a.properties({ id: "s", kind: "section" }).map((f) => f.key)).toEqual(["id"]);
+    expect(a.properties({ id: "s", kind: "section" }).map((f) => f.key)).toEqual(["id", "Link"]);
     expect(a.properties(null)).toEqual([]);
   });
 

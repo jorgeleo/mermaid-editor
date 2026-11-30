@@ -246,7 +246,7 @@ describe("sequence: palette and properties", () => {
   });
 
   it("offers a label for participants, text + arrow for messages, text for notes", () => {
-    expect(a.properties({ id: "A", kind: "participant" }).map((f) => f.key)).toEqual(["label"]);
+    expect(a.properties({ id: "A", kind: "participant" }).map((f) => f.key)).toEqual(["label", "Link"]);
     expect(a.properties({ id: "i0", kind: "message" }).map((f) => f.key)).toEqual([
       "text",
       "arrow",

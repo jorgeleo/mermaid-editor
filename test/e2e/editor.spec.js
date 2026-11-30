@@ -169,6 +169,112 @@ test("renders and selects an element in every interactive diagram type", async (
   }
 });
 
+test("renders nested block layouts and edits compact sibling blocks independently", async ({ page }) => {
+  const source = `block-beta
+  columns 1
+  block:app
+    columns 1
+    block:screen
+      columns 2
+      Header["Header / actions"]:2
+      Sidebar["Navigation"] Main["Main content"]
+    end
+    Footer["Footer"]
+  end
+  Outside["Outside"]
+`;
+  await setSource(page, source);
+  await expect(page.locator('[data-role="error-banner"]')).toBeHidden();
+  await page.locator('[data-tab="canvas"]').click();
+
+  for (const id of ["app", "screen", "Header", "Sidebar", "Main", "Footer", "Outside"]) {
+    await expect(page.locator(`.canvas-box[data-id="${id}"]`)).toBeVisible();
+  }
+
+  await page.locator('.canvas-box[data-id="Sidebar"]').click();
+  const label = page.locator('[data-role="props-fields"] [data-key="label"]');
+  await expect(label).toHaveValue("Navigation");
+  await label.fill("Primary navigation");
+  await label.press("Tab");
+
+  await expect.poll(() => editorValue(page)).toContain('Sidebar["Primary navigation"]');
+  await expect.poll(() => editorValue(page)).toContain('Main["Main content"]');
+});
+
+test("imports pasted Mermaid sections and exports recursively linked diagrams", async ({ page }) => {
+  const markdown = [
+    "Intro prose is ignored.",
+    "",
+    "# Parent",
+    "Description for the parent.",
+    "```json",
+    '{"ignored":true}',
+    "```",
+    "```mermaid",
+    "flowchart TD",
+    "  A[Parent] --> B[Child]",
+    '%% mermaid-sketcher-link: {"id":"A","name":"Child"}',
+    "```",
+    "",
+    "## Sub-diagram: Child",
+    "<!-- mermaid-editor-name: Child -->",
+    "```mermaid",
+    "classDiagram",
+    "  class Child",
+    '%% mermaid-sketcher-link: {"id":"Child","name":"Grandchild"}',
+    "```",
+    "",
+    "### Sub-diagram: Grandchild",
+    "<!-- mermaid-editor-name: Grandchild -->",
+    "```mermaid",
+    "sequenceDiagram",
+    "  participant Guest",
+    "```",
+    "Trailing prose is ignored.",
+  ].join("\n");
+
+  await page.locator('button[data-action="import"]').click();
+  const importEditor = page.locator('[data-role="markdown-import-text"]');
+  await expect(importEditor).toBeVisible();
+  await expect(importEditor).toHaveValue("");
+  await importEditor.fill(markdown);
+  await page.locator('[data-role="markdown-import-submit"]').click();
+  await expect(page.locator('[data-role="markdown-import-status"]')).toContainText("3 imported, 0 skipped");
+
+  await page.locator('[data-role="modal-close"]').click();
+  await page.locator('button[data-action="library"]').click();
+  for (const name of ["Parent", "Child", "Grandchild"]) {
+    await expect(page.locator(`[data-role="library-row"][data-name="${name}"]`)).toBeVisible();
+  }
+  await page.locator('[data-role="library-row"][data-name="Parent"] [data-action="load"]').click();
+  await page.locator('[data-role="modal-close"]').click();
+
+  await page.locator('button[data-action="export"]').click();
+  const exported = page.locator('[data-role="markdown-export-text"]');
+  await expect(exported).toBeVisible();
+  await expect(exported).toHaveValue(/# Parent[\s\S]*## Sub-diagram: Child[\s\S]*## Sub-diagram: Grandchild/);
+  expect(await exported.inputValue()).not.toContain("Intro prose");
+});
+
+test("asks before overwriting an imported library diagram", async ({ page }) => {
+  const importButton = page.locator('button[data-action="import"]');
+  await importButton.click();
+  const editor = page.locator('[data-role="markdown-import-text"]');
+  await editor.fill("# Existing\n\n```mermaid\nflowchart TD\n  A[Old]\n```");
+  await page.locator('[data-role="markdown-import-submit"]').click();
+  await expect(page.locator('[data-role="markdown-import-status"]')).toContainText("1 imported, 0 skipped");
+
+  await page.locator('[data-role="modal-close"]').click();
+  await importButton.click();
+  await expect(editor).toHaveValue("");
+  await editor.fill("# Existing\n\n```mermaid\nflowchart TD\n  B[New]\n```");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator('[data-role="markdown-import-submit"]').click();
+  await expect(page.locator('[data-role="markdown-import-status"]')).toContainText("1 imported, 0 skipped");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mermaid-editor/v1")).named.Existing.text))
+    .toBe("flowchart TD\n  B[New]");
+});
+
 test("edits ER entity attributes as rows in a popup", async ({ page }) => {
   await setSource(page, "erDiagram\n  CUSTOMER\n");
   await page.locator('[data-tab="canvas"]').click();
@@ -180,11 +286,14 @@ test("edits ER entity attributes as rows in a popup", async ({ page }) => {
   await expect(dialog.getByRole("dialog", { name: "Attributes" })).toBeVisible();
 
   await dialog.locator('[data-role="add-row"]').click();
-  await dialog.locator('[data-role="row-value"]').nth(0).fill("int id PK");
+  await dialog.locator('[data-role="row-column"][data-column="type"]').nth(0).fill("int");
+  await dialog.locator('[data-role="row-column"][data-column="name"]').nth(0).fill("id");
+  await dialog.locator('[data-role="row-column"][data-column="key"]').nth(0).selectOption("PK");
   await dialog.locator('[data-role="add-row"]').click();
-  await dialog.locator('[data-role="row-value"]').nth(1).fill("string email");
+  await dialog.locator('[data-role="row-column"][data-column="type"]').nth(1).fill("string");
+  await dialog.locator('[data-role="row-column"][data-column="name"]').nth(1).fill("email");
   await dialog.getByRole("button", { name: "Delete attribute 1" }).click();
-  await expect(dialog.locator('[data-role="row-value"]')).toHaveCount(1);
+  await expect(dialog.locator('[data-role="row-column"]')).toHaveCount(4);
   await dialog.locator('[data-role="save-rows"]').click();
 
   await expect(dialog).toBeHidden();
@@ -193,7 +302,8 @@ test("edits ER entity attributes as rows in a popup", async ({ page }) => {
   const editAttributes = page.locator('[data-role="multirow-edit"][data-key="attributes"]');
   await expect(editAttributes).toHaveText("Edit (1 row)");
   await editAttributes.click();
-  await expect(dialog.locator('[data-role="row-value"]')).toHaveValue("string email");
+  await expect(dialog.locator('[data-role="row-column"][data-column="type"]')).toHaveValue("string");
+  await expect(dialog.locator('[data-role="row-column"][data-column="name"]')).toHaveValue("email");
   await dialog.locator('[data-role="cancel-rows"]').click();
 });
 
@@ -220,15 +330,15 @@ test("adds a palette item to the text and canvas for all six interactive types",
   }
 });
 
-test("keeps legacy sub-diagram comments inert and omits their former controls", async ({ page }) => {
+test("keeps legacy sub-diagram comments inert while exposing Markdown tools", async ({ page }) => {
   const source = 'flowchart LR\n  A --> B\n%% sub-diagram: "Child Diagram"';
   await setSource(page, source);
   await page.locator('[data-tab="canvas"]').click();
   await expect(page.locator(".canvas__symbol, .canvas__symbols")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Child Diagram", exact: true })).toHaveCount(0);
   await expect(page.locator('[data-role="back-button"]')).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toBeVisible();
   await expect.poll(() => editorValue(page)).toBe(source);
 });
 

@@ -29,7 +29,8 @@ function el(tag, attrs = {}, ...children) {
  *             toolbar: { root: HTMLElement, buttons: Map<string, HTMLButtonElement>, typeHost: HTMLElement },
  *             main: { canvasPanel: HTMLElement, textPanel: HTMLElement },
  *             sidebar: { root: HTMLElement },
- *             modal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement, body: HTMLElement }}}
+ *             modal: { root: HTMLElement, backdrop: HTMLElement, closeButton: HTMLButtonElement,
+ *                      body: HTMLElement, title: HTMLElement, setTitle: (string) => void }}}
  */
 export function createShell(root) {
   root.replaceChildren();
@@ -45,7 +46,7 @@ export function createShell(root) {
   });
   const toolbarActions = el("div", { class: "toolbar__actions" });
   const toolbarButtons = new Map();
-  for (const action of ["new", "clear", "save", "library"]) {
+  for (const action of ["new", "clear", "save", "import", "export", "library"]) {
     const button = el("button", {
       class: "toolbar-button",
       type: "button",
@@ -90,13 +91,14 @@ export function createShell(root) {
 
   // ── library modal (hidden until the Library button is clicked) ────────
   const modalBody = el("div", { class: "modal__body", dataset: { role: "modal-body" } });
+  const modalTitle = el("h2", { dataset: { role: "modal-title" } }, "Library");
   const modalPanel = el("div", {
     class: "modal__panel",
     role: "dialog",
     "aria-modal": "true",
     "aria-label": "Library",
   }, el("header", { class: "modal__header" },
-    el("h2", {}, "Library"),
+    modalTitle,
     el("button", {
       class: "modal__close",
       type: "button",
@@ -150,6 +152,12 @@ export function createShell(root) {
     }
   }
 
+  function setModalTitle(value) {
+    const titleText = String(value ?? "Library");
+    modalTitle.textContent = titleText;
+    modalPanel.setAttribute("aria-label", titleText);
+  }
+
   return {
     root,
     tabButtons,
@@ -166,6 +174,8 @@ export function createShell(root) {
       backdrop: modal.querySelector('[data-role="modal-backdrop"]'),
       closeButton: modal.querySelector('[data-role="modal-close"]'),
       body: modalBody,
+      title: modalTitle,
+      setTitle: setModalTitle,
     },
   };
 }

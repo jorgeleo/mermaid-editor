@@ -407,16 +407,16 @@ describe("app: draft restore + autosave", () => {
   });
 });
 
-describe("app: removed sub-diagram workflow", () => {
-  it("omits nested navigation and markdown import/export controls", async () => {
+describe("app: diagram links without nested navigation", () => {
+  it("keeps links in canonical text and exposes import/export actions", async () => {
     const text = 'flowchart TD\nbox A\n%% sub-diagram: "child"';
     const app = makeApp({ document: new Document({ name: "parent", text }) });
     await app.ready;
 
     expect([...root.querySelectorAll("button[data-action]")].map((button) => button.dataset.action))
-      .toEqual(["new", "clear", "save", "library"]);
+      .toEqual(["new", "clear", "save", "import", "export", "library"]);
     expect(root.querySelector('[data-role="back-button"]')).toBeNull();
-    expect(root.querySelector('[data-role="export-modal"]')).toBeNull();
+    expect(root.querySelector('[data-role="markdown-dialog"]')).not.toBeNull();
     expect(root.querySelector(".canvas__symbols")).toBeNull();
     expect(root.querySelector(".canvas__symbol")).toBeNull();
     expect(app.document.text).toBe(text);
@@ -574,5 +574,107 @@ describe("app: library modal", () => {
     await flush();
     expect(app.document.name).toBe("renamed parent");
     expect(root.querySelector('[data-role="app-title"]').textContent).toBe("Mermaid Sketcher - renamed parent");
+  });
+});
+
+describe("app: Markdown import and export", () => {
+  it("exports the active diagram and recursively linked library diagrams in the modal", async () => {
+    const persistence = fakePersistence({
+      named: {
+        Child: { text: 'classDiagram\n  class C\n%% mermaid-sketcher-link: {"id":"C","name":"Grandchild"}' },
+        Grandchild: { text: 'block-beta\n  G["Grandchild"]' },
+      },
+    });
+    const document = new Document({
+      name: "Parent",
+      text: 'flowchart TD\n  A --> B\n%% mermaid-sketcher-link: {"id":"A","name":"Child"}',
+    });
+    const app = makeApp({ document, persistence });
+    await app.ready;
+
+    root.querySelector("button[data-action='export']").click();
+
+    const exported = root.querySelector('[data-role="markdown-export-text"]');
+    expect(root.querySelector('[data-role="modal-title"]').textContent).toBe("Export Markdown");
+    expect(exported.value).toContain("# Parent");
+    expect(exported.value).toContain("## Sub-diagram: Child");
+    expect(exported.value).toContain("## Sub-diagram: Grandchild");
+    expect(root.querySelector('[data-role="markdown-export-warnings"]').textContent).toBe("");
+  });
+
+  it("starts import empty and saves only headed Mermaid fences into the library", async () => {
+    const persistence = fakePersistence();
+    const app = makeApp({ persistence });
+    await app.ready;
+    root.querySelector("button[data-action='import']").click();
+
+    const editor = root.querySelector('[data-role="markdown-import-text"]');
+    expect(root.querySelector('[data-role="modal-title"]').textContent).toBe("Import Markdown");
+    expect(editor.value).toBe("");
+    editor.value = `Intro prose.
+
+# Parent
+More prose.
+\`\`\`json
+ignored
+\`\`\`
+\`\`\`mermaid
+flowchart TD
+  A --> B
+%% mermaid-sketcher-link: {"id":"A","name":"Child"}
+\`\`\`
+
+## Sub-diagram: Child
+<!-- mermaid-editor-name: Child -->
+\`\`\`mermaid
+classDiagram
+  class C
+\`\`\`
+`;
+    root.querySelector('[data-role="markdown-import-submit"]').click();
+
+    expect(persistence.save).toHaveBeenCalledTimes(2);
+    const saved = persistence.save.mock.calls.map(([args]) => args);
+    expect(saved.map((args) => args.name)).toEqual(["Parent", "Child"]);
+    expect(saved[0].document.text).toContain('"name":"Child"');
+    expect(saved[1].document.text).toBe("classDiagram\n  class C");
+    expect(root.querySelector('[data-role="markdown-import-status"]').textContent)
+      .toContain("2 imported, 0 skipped");
+  });
+
+  it("asks before overwriting a library diagram and skips it when declined", async () => {
+    const persistence = fakePersistence();
+    persistence.save.mockImplementation(({ name }) => {
+      if (name === "Existing") throw new Error('A diagram named "Existing" already exists');
+    });
+    const confirm = vi.fn(() => false);
+    const app = makeApp({ persistence, confirm });
+    await app.ready;
+    root.querySelector("button[data-action='import']").click();
+    const editor = root.querySelector('[data-role="markdown-import-text"]');
+    editor.value = "# Existing\n\n```mermaid\nflowchart TD\nA\n```";
+    root.querySelector('[data-role="markdown-import-submit"]').click();
+
+    expect(confirm).toHaveBeenCalledWith('A diagram named "Existing" already exists. Overwrite it?');
+    expect(persistence.save).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('[data-role="markdown-import-status"]').textContent)
+      .toContain("0 imported, 1 skipped");
+  });
+
+  it("saves an existing diagram again only after overwrite is confirmed", async () => {
+    const persistence = fakePersistence();
+    persistence.save.mockImplementation(({ name, overwrite }) => {
+      if (name === "Existing" && !overwrite) throw new Error('A diagram named "Existing" already exists');
+    });
+    const app = makeApp({ persistence, confirm: vi.fn(() => true) });
+    await app.ready;
+    root.querySelector("button[data-action='import']").click();
+    root.querySelector('[data-role="markdown-import-text"]').value = "# Existing\n\n```mermaid\nflowchart TD\nA\n```";
+    root.querySelector('[data-role="markdown-import-submit"]').click();
+
+    expect(persistence.save).toHaveBeenCalledTimes(2);
+    expect(persistence.save.mock.calls[1][0].overwrite).toBe(true);
+    expect(root.querySelector('[data-role="markdown-import-status"]').textContent)
+      .toContain("1 imported, 0 skipped");
   });
 });

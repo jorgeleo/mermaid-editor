@@ -39,20 +39,21 @@ describe("shell", () => {
     expect(root.querySelector("[data-tab-panel='text']").classList.contains("hidden")).toBe(true);
   });
 
-  it("omits the removed sub-diagram navigation and import/export controls", () => {
-    createShell(root);
+  it("omits removed navigation while exposing Markdown import and export", () => {
+    const shell = createShell(root);
     expect(root.querySelector('[data-role="back-button"]')).toBeNull();
-    expect(root.querySelector('[data-role="export-modal"]')).toBeNull();
     expect([...root.querySelectorAll("button[data-action]")].map((button) => button.dataset.action))
-      .toEqual(["new", "clear", "save", "library"]);
+      .toEqual(["new", "clear", "save", "import", "export", "library"]);
+    shell.modal.setTitle("Import Markdown");
+    expect(root.querySelector('[data-role="modal-title"]').textContent).toBe("Import Markdown");
   });
 
-  it("renders the top toolbar with New / Clear / Save / Library buttons", () => {
+  it("renders the top toolbar with New / Clear / Save / Import / Export / Library buttons", () => {
     createShell(root);
     const toolbar = root.querySelector('[data-role="toolbar"]');
     expect(toolbar).not.toBeNull();
     const buttons = [...toolbar.querySelectorAll("button[data-action]")];
-    expect(buttons.map((b) => b.dataset.action)).toEqual(["new", "clear", "save", "library"]);
+    expect(buttons.map((b) => b.dataset.action)).toEqual(["new", "clear", "save", "import", "export", "library"]);
     for (const button of buttons) {
       expect(button.getAttribute("type")).toBe("button");
     }
@@ -65,7 +66,7 @@ describe("shell", () => {
 
   it("renders every toolbar button enabled", () => {
     createShell(root);
-    for (const action of ["new", "clear", "save", "library"]) {
+    for (const action of ["new", "clear", "save", "import", "export", "library"]) {
       const button = root.querySelector(`button[data-action="${action}"]`);
       expect(button, action).not.toBeNull();
       expect(button.disabled, action).toBe(false);

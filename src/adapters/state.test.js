@@ -240,7 +240,8 @@ describe("state: palette and properties", () => {
 
   it("gives states a description text field", () => {
     expect(a.properties({ id: "A", kind: "state" })).toEqual([
-      { key: "description", label: "Description", kind: "text" },
+      { key: "description", label: "Text", kind: "text", value: "A" },
+      { key: "Link", label: "Link", kind: "text" },
     ]);
   });
 

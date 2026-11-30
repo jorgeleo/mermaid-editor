@@ -4,7 +4,7 @@
 
 Implemented (2026-11-29). The repository contains the working shell, model, persistence, Mermaid integration, views, and six interactive adapters (flowchart, sequence, class, state, ER, Block). Git Graph remains detectable and renderable but is read-only on the canvas; it retains direction support. The other 25 catalogued types render read-only via the registry's interactivity rule. The decisions marked *Accepted* below are confirmed; automatic overlay tracking during SVG resizes remains open.
 
-Block diagrams are interactive alongside the five baseline types (see [Block Diagrams](features/block-diagrams.md)). The toolbar provides New/Clear/Save/Library actions; the library opens in a modal. The type selector offers six editable types. Unlabeled type and direction dropdowns sit in the toolbar; direction remains visible and is disabled when the selected type has no direction support. Sub-diagram navigation and markdown import/export were removed on 2026-11-30 pending a redesigned feature; legacy `%% sub-diagram:` lines are ordinary Mermaid comments.
+Block diagrams are interactive alongside the five baseline types (see [Block Diagrams](features/block-diagrams.md)). The toolbar provides New/Clear/Save/Import/Export/Library actions; the library and Markdown dialogs use a modal. The type selector offers six editable types. Unlabeled type and direction dropdowns sit in the toolbar; direction remains visible and is disabled when the selected type has no direction support. Markdown export includes the selected diagram and recursively linked library diagrams. Markdown import adds headed Mermaid code blocks to the library; linked navigation remains out of scope, and legacy `%% sub-diagram:` lines are ordinary Mermaid comments.
 
 ## System overview
 
@@ -21,8 +21,9 @@ A single-page browser application in plain JavaScript: no framework, no build st
 | Palette | Shows every addable element supported by the active adapter as an icon card; provides drag sources. Flowchart and Block expose their supported node shapes individually. | Document model (diagram type), type adapters |
 | Properties panel | Edits the selected element's properties. | Document model |
 | Persistence | Manages the localStorage library of named diagrams and the autosaved draft of the open diagram; versioned payload shape. | Document model |
+| Markdown conversion | Exports a diagram and its recursively linked library targets; imports headed Mermaid fences and ignores other Markdown content. | Diagram Link comments, persistence |
 | Type adapters | One module per diagram type: maps the parsed/rendered diagram to canvas elements and applies canvas operations by producing valid mermaid text. Unrecognized lines pass through according to each adapter's text contract. | Document model, mermaid integration |
-| Header + toolbar + library modal | Shows `Mermaid Sketcher - <diagram name>`, offers unlabeled type and direction dropdowns plus New/Clear/Save/Library controls, and hosts the library view. The direction dropdown is disabled for types without direction support. | Document model, persistence, adapters |
+| Header + toolbar + modal views | Shows `Mermaid Sketcher - <diagram name>`, offers unlabeled type and direction dropdowns plus New/Clear/Save/Import/Export/Library controls, and hosts the library and Markdown dialogs. The direction dropdown is disabled for types without direction support. | Document model, persistence, adapters, Markdown conversion |
 
 ## Data flow and contracts
 
@@ -35,6 +36,8 @@ Contracts:
 
 - The document model is the only owner of the mermaid text. Views read it and send it operations; views never serialize or mutate text directly.
 - Non-empty node Link properties are stored as %% mermaid-sketcher-link: {"id":"...","name":"..."} comments. Empty Link properties produce no comment; adapters attach the name to the matching node when parsing, and Mermaid ignores the comment when rendering.
+- Markdown import only saves Mermaid fenced blocks with a nearby section heading; prose and non-Mermaid fences are ignored. A name conflict requires explicit overwrite confirmation.
+- Markdown export preserves node Link comments and recursively emits linked library diagrams in named sections. Missing targets and cycles are surfaced in the export dialog without stopping the export.
 - Legacy lines such as `%% sub-diagram: "<name>"` are ordinary Mermaid comments. They have no editor navigation or data-model behavior.
 - No view renders a diagram from its own state — the canvas always renders the model's current text through the mermaid integration. One rendering path keeps the two tabs consistent by construction.
 - Canvas zoom and pan transform the rendered diagram and element overlay together as view state; they do not modify Mermaid text or Mermaid-computed node layout.

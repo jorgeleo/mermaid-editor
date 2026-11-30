@@ -193,7 +193,7 @@ describe("flowchart: palette and properties", () => {
 
   it("offers label + shape for nodes and label for edges", () => {
     const nodeProps = a.properties({ id: "A", kind: "node" }).map((f) => f.key);
-    expect(nodeProps).toEqual(["label", "shape"]);
+    expect(nodeProps).toEqual(["label", "shape", "Link"]);
     const edgeProps = a.properties({ id: "A--B", kind: "edge" }).map((f) => f.key);
     expect(edgeProps).toEqual(["label", "arrow"]);
     const shapeField = a.properties({ id: "A", kind: "node" }).find((f) => f.key === "shape");

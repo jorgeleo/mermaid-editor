@@ -198,9 +198,15 @@ describe("class: palette and properties", () => {
   });
 
   it("offers a multi-row members field for classes and label + arrow for relationships", () => {
-    expect(a.properties({ id: "A", kind: "class" })).toEqual([
-      { key: "members", label: "Members", kind: "rows", rowLabel: "Member" },
-    ]);
+    const classFields = a.properties({ id: "A", kind: "class" });
+    expect(classFields.map((field) => field.key)).toEqual(["id", "members", "Link"]);
+    expect(classFields.find((field) => field.key === "members")).toMatchObject({
+      label: "Members",
+      kind: "rows",
+      rowLabel: "Member",
+    });
+    expect(classFields.find((field) => field.key === "members").columns.map((column) => column.key))
+      .toEqual(["kind", "visibility", "type", "name", "parameters", "returnType", "classifier"]);
     expect(a.properties({ id: "A--B", kind: "relationship" }).map((f) => f.key)).toEqual([
       "label",
       "arrow",
