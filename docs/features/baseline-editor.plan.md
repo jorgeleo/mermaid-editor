@@ -298,7 +298,7 @@ Current scope refinement (2026-11-29): Block is interactive and Git Graph is rea
 ### Task 15: Class adapter
 
 - Status: Completed
-  - `src/adapters/class.js`: line-based parse with braced member blocks (stateful in `parse`/`apply`), all 11 relationship arrow forms, stereotypes, implicit classes, byte-for-byte pass-through for classDef/style/note/etc., ops addClass/addRelationship/connect/remove/setMembers/setProperty, palette + property schema (members use the multi-row popup editor), and `locate` against the verified 12.3.0 DOM contract (`{diagramId}-classId-{name}-{n}` node groups, `{diagramId}-id_{from}_{to}_{n}` relationship paths). Arrow set and label forms verified against the real 12.3.0 parser. Registered app-side in `src/adapters/index.js`.
+  - `src/adapters/class.js`: line-based parse with braced member blocks (stateful in `parse`/`apply`), all 11 relationship arrow forms, stereotypes, implicit classes, byte-for-byte pass-through for classDef/style/note/etc., ops addClass/addRelationship/connect/remove/setMembers/setProperty, palette + property schema (members use the multi-column popup editor for kind, visibility, attribute type, name, parameters, return type, and classifier), and `locate` against the verified 12.3.0 DOM contract (`{diagramId}-classId-{name}-{n}` node groups, `{diagramId}-id_{from}_{to}_{n}` relationship paths). Arrow set and label forms verified against the real 12.3.0 parser. Registered app-side in `src/adapters/index.js`.
 - Tests: `src/adapters/class.test.js`
 - Complete when: every test listed above passes and every step's verification matched its expected result.
 

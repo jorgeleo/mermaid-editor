@@ -181,6 +181,18 @@ html, body {
   min-height: 200px;
 }
 
+.text-host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.text-host .CodeMirror {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
 .canvas {
   position: relative;
   width: 100%;
@@ -411,14 +423,22 @@ html, body {
 }
 
 .property-rows__panel {
-  width: min(900px, 94vw);
+  width: min(1200px, 94vw);
+  height: min(720px, 78vh);
+  min-width: min(720px, 94vw);
+  min-height: min(360px, 78vh);
+  max-width: 94vw;
+  max-height: 84vh;
+  resize: both;
 }
 
 .property-rows__body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 68vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .property-rows__table:not(.property-rows__table--columns) th:first-child,

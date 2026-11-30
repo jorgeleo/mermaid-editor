@@ -244,12 +244,18 @@ export function createPropertiesView({
           : document.createElement("input");
         if (control.tagName === "INPUT") control.type = "text";
         for (const option of column.options ?? []) {
+          const optionValue = typeof option === "object" && option !== null
+            ? option.value
+            : option;
+          const optionLabel = typeof option === "object" && option !== null
+            ? option.label
+            : String(option) || "—";
           const optionElement = document.createElement("option");
-          optionElement.value = String(option);
-          optionElement.textContent = String(option) || "—";
+          optionElement.value = String(optionValue ?? "");
+          optionElement.textContent = String(optionLabel ?? optionValue ?? "—");
           control.append(optionElement);
         }
-        control.value = String(rowValues[column.key] ?? "");
+        control.value = String(rowValues[column.key] ?? column.default ?? "");
         control.dataset.role = "row-column";
         control.dataset.column = column.key;
         control.setAttribute("aria-label", column.label + " " + (index + 1));

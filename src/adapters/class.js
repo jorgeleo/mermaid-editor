@@ -51,6 +51,7 @@ const NAME = "[A-Za-z_][\\w.]*";
 const RELATIONSHIP_RE = new RegExp(
   `^(${NAME})\\s*(${ARROW_ALT})\\s*(${NAME})(?:\\s*:\\s*(.*?))?\\s*$`
 );
+const CLASS_MEMBER_RE = new RegExp(`^(${NAME})(\\s*:\\s*)(.+)$`);
 
 // A class declaration, optionally with a stereotype and/or an opening brace.
 const CLASS_RE = new RegExp(
@@ -60,6 +61,83 @@ const CLASS_RE = new RegExp(
 // A class member: a visibility sigil, or a bare method signature `name(...)`.
 const MEMBER_SIGIL_RE = /^[+#:~`-]/;
 const MEMBER_METHOD_RE = new RegExp(`^${NAME}\\s*\\(`);
+const MEMBER_VISIBILITIES = new Set(["+", "-", "#", "~", ":"]);
+const MEMBER_CLASSIFIERS = new Set(["*", "$"]);
+
+/** Convert a Mermaid class member into the editable grid columns. */
+function parseMemberRow(value) {
+  let text = String(value ?? "").trim();
+  let visibility = "";
+  if (MEMBER_VISIBILITIES.has(text[0])) {
+    visibility = text[0];
+    text = text.slice(1).trimStart();
+  }
+
+  let classifier = "";
+  if (MEMBER_CLASSIFIERS.has(text.at(-1))) {
+    classifier = text.at(-1);
+    text = text.slice(0, -1).trimEnd();
+  }
+
+  const method = text.match(/^(.+?)\((.*)\)\s*(?::\s*|\s+)?(.*)$/s);
+  if (method) {
+    return {
+      kind: "method",
+      visibility,
+      type: "",
+      name: method[1].trim(),
+      parameters: method[2].trim(),
+      returnType: method[3].trim(),
+      classifier,
+    };
+  }
+
+  const colon = text.indexOf(":");
+  if (colon > 0) {
+    return {
+      kind: "attribute",
+      visibility,
+      type: text.slice(colon + 1).trim(),
+      name: text.slice(0, colon).trim(),
+      parameters: "",
+      returnType: "",
+      classifier,
+    };
+  }
+
+  const typed = text.match(/^(.+?)\s+(\S+)$/);
+  return {
+    kind: "attribute",
+    visibility,
+    type: typed?.[1] ?? "",
+    name: typed?.[2] ?? text,
+    parameters: "",
+    returnType: "",
+    classifier,
+  };
+}
+
+/** Serialize editable class member columns into Mermaid member syntax. */
+function formatMemberRow(row) {
+  const kind = String(row?.kind ?? "Attribute").toLowerCase();
+  const visibility = MEMBER_VISIBILITIES.has(row?.visibility) ? row.visibility : "";
+  const classifier = MEMBER_CLASSIFIERS.has(row?.classifier) ? row.classifier : "";
+  const name = String(row?.name ?? "").trim();
+  let member;
+
+  if (kind === "method") {
+    if (!name) return "";
+    const parameters = String(row?.parameters ?? "").trim();
+    const returnType = String(row?.returnType ?? "").trim();
+    member = `${name}(${parameters})${returnType ? ` ${returnType}` : ""}`;
+  } else {
+    const type = String(row?.type ?? "").trim();
+    if (!name && !type) return "";
+    member = name && type ? `${type} ${name}` : name || type;
+  }
+
+  return `${visibility}${member}${classifier}`;
+}
 
 /**
  * Adapter line parser. Returns entry fields, or `null` for a line it does
@@ -104,6 +182,16 @@ function parseLine(trimmed) {
     };
   }
 
+  const classMember = line.match(CLASS_MEMBER_RE);
+  if (classMember) {
+    return {
+      kind: "classMember",
+      id: classMember[1],
+      separator: classMember[2],
+      text: classMember[3],
+    };
+  }
+
   if (MEMBER_SIGIL_RE.test(line) || MEMBER_METHOD_RE.test(line)) {
     return { kind: "member", text: line };
   }
@@ -125,6 +213,8 @@ function render(entry) {
       return `${pad}}`;
     case "relationship":
       return `${pad}${entry.from} ${entry.arrow} ${entry.to}${entry.label ? `: ${entry.label}` : ""}`;
+    case "classMember":
+      return `${pad}${entry.id}${entry.separator}${entry.text}`;
     case "member":
       return pad + entry.text;
     default:
@@ -149,6 +239,7 @@ function allClassIds(entries) {
   const ids = new Set();
   for (const entry of entries) {
     if (entry.kind === "class") ids.add(entry.id);
+    else if (entry.kind === "classMember") ids.add(entry.id);
     else if (entry.kind === "relationship") {
       ids.add(entry.from);
       ids.add(entry.to);
@@ -233,6 +324,19 @@ function parse(text) {
         break;
       case "member":
         if (openClassId) upsertClass(openClassId, null).members.push(entry.text);
+        break;
+      case "classMember":
+        if (openClassId) {
+          upsertClass(openClassId, null).members.push(entry.trimmed);
+        } else {
+          upsertClass(entry.id, entry).members.push(entry.text);
+        }
+        break;
+      case "raw":
+        // Inside a class block, Mermaid treats otherwise-unrecognized lines
+        // as member declarations too (for example bare attributes and enum
+        // values). Keep them available to the structured member editor.
+        if (openClassId) upsertClass(openClassId, null).members.push(entry.trimmed);
         break;
       case "relationship": {
         const rel = {
@@ -380,6 +484,7 @@ function apply(text, op) {
           if (entry.kind === "relationship" && (entry.from === id || entry.to === id)) {
             return null;
           }
+          if (entry.kind === "classMember" && entry.id === id) return null;
           return entry;
         })
         .filter((entry) => entry !== null);
@@ -393,30 +498,43 @@ function apply(text, op) {
       const members = op.members ?? [];
       if (!id) break;
       const idx = next.findIndex((entry) => entry.kind === "class" && entry.id === id);
-      if (idx === -1) break;
+      const inlineIndices = next
+        .map((entry, index) => entry.kind === "classMember" && entry.id === id ? index : -1)
+        .filter((index) => index >= 0);
+      if (idx === -1 && inlineIndices.length === 0 && !allClassIds(next).has(id)) break;
 
-      const classEntry = next[idx];
-      const pad = classEntry.raw.slice(0, classEntry.indent) || "  ";
+      const classEntry = idx >= 0 ? next[idx] : null;
+      if (members.length === 0 && !classEntry?.block && inlineIndices.length === 0) break;
+      const insertionIndex = idx >= 0
+        ? idx
+        : inlineIndices.length ? inlineIndices[0] : next.length;
+      const pad = classEntry
+        ? classEntry.raw.slice(0, classEntry.indent) || "  "
+        : next[insertionIndex]?.raw.slice(0, next[insertionIndex].indent) || "  ";
       const memPad = `${pad}  `;
 
-      let afterStart = idx + 1;
-      if (classEntry.block) {
+      let afterStart = insertionIndex + 1;
+      if (classEntry?.block) {
         let j = idx + 1;
         while (j < next.length && next[j].kind !== "classEnd") j++;
         afterStart = j < next.length ? j + 1 : next.length;
       }
 
+      const prefix = next.slice(0, insertionIndex)
+        .filter((entry) => !(entry.kind === "classMember" && entry.id === id));
+      const suffix = next.slice(afterStart)
+        .filter((entry) => !(entry.kind === "classMember" && entry.id === id));
       next = [
-        ...next.slice(0, idx),
-        synthEntry(`${pad}class ${id}${classEntry.stereo ?? ""} {`, {
+        ...prefix,
+        synthEntry(`${pad}class ${id}${classEntry?.stereo ?? ""} {`, {
           kind: "class",
           id,
-          stereo: classEntry.stereo ?? null,
+          stereo: classEntry?.stereo ?? null,
           block: true,
         }),
         ...members.map((m) => synthEntry(`${memPad}${m}`, { kind: "member", text: m })),
         synthEntry(`${pad}}`, { kind: "classEnd" }),
-        ...next.slice(afterStart),
+        ...suffix,
       ];
       changed = true;
       break;
@@ -451,6 +569,9 @@ function apply(text, op) {
         if (newId === id) break;
         next = next.map((entry) => {
           if (entry.kind === "class" && entry.id === id) {
+            return { ...entry, id: newId };
+          }
+          if (entry.kind === "classMember" && entry.id === id) {
             return { ...entry, id: newId };
           }
           if (entry.kind === "relationship" && (entry.from === id || entry.to === id)) {
@@ -512,7 +633,53 @@ function properties(element) {
   }
   return [
     { key: "id", label: "Text", kind: "text" },
-    { key: "members", label: "Members", kind: "rows", rowLabel: "Member" },
+    {
+      key: "members",
+      label: "Members",
+      kind: "rows",
+      rowLabel: "Member",
+      columns: [
+        {
+          key: "kind",
+          label: "Kind",
+          kind: "select",
+          default: "attribute",
+          options: [
+            { value: "attribute", label: "Attribute" },
+            { value: "method", label: "Method" },
+          ],
+        },
+        {
+          key: "visibility",
+          label: "Visibility",
+          kind: "select",
+          options: [
+            { value: "", label: "Default" },
+            { value: "+", label: "Public (+)" },
+            { value: "-", label: "Private (-)" },
+            { value: "#", label: "Protected (#)" },
+            { value: "~", label: "Package (~)" },
+            { value: ":", label: "Package (:)" },
+          ],
+        },
+        { key: "type", label: "Type" },
+        { key: "name", label: "Name" },
+        { key: "parameters", label: "Parameters" },
+        { key: "returnType", label: "Return Type" },
+        {
+          key: "classifier",
+          label: "Classifier",
+          kind: "select",
+          options: [
+            { value: "", label: "None" },
+            { value: "*", label: "Abstract (*)" },
+            { value: "$", label: "Static ($)" },
+          ],
+        },
+      ],
+      parseRow: parseMemberRow,
+      formatRow: formatMemberRow,
+    },
     { key: "Link", label: "Link", kind: "text" },
   ];
 }
