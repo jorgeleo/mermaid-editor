@@ -1,4 +1,4 @@
 {
-  "model": "Splash/mlx-community/Qwen3.8-27B-4bit",
+  "model": "Splash/mlx-community/Inkling-2-Mini-4bit",
   "$schema": "https://opencode.ai/config.json"
 }

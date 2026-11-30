@@ -6,7 +6,7 @@
 - **Runtime dependencies:** mermaid 12.3.0 and CodeMirror 5.65.21 ([ADR-0002](decisions/ADR-0002-text-editor-library.md), Accepted), both loaded from pinned CDN versions (vendoring into the repo is the fallback). No npm packages in the app, no build step.
 - **Dev tooling (never shipped):** `package.json` with devDependencies only — vitest + happy-dom ([ADR-0003](decisions/ADR-0003-dev-only-test-tooling.md), Accepted). `npm install` / `npm test` are development-only steps; dev prerequisite: Node.js ≥ 20.
 - **Styling:** plain CSS.
-- **Layout (proposed — no code exists yet):**
+- **Layout (as implemented — Part 1 of the Baseline Editor):**
 
 ```
 index.html          Entry point: tabs (canvas / text), palette, properties panel
@@ -34,9 +34,9 @@ src/**/*.test.js    Unit tests (colocated with the code)
 
 | Change area | Check | Command or procedure | Verified? |
 |---|---|---|---|
-| Whole app | Manual smoke: open the app, create a diagram via drag-and-drop, edit the text, refresh to confirm autosave | Open `index.html` (or any static server) in a modern browser | No — no implementation exists yet |
-| Text ↔ canvas sync | Bidirectional: canvas edits appear in the text tab; text edits re-render the canvas; invalid text shows the error banner and keeps the last good diagram | Manual browser check of both directions | No — no implementation exists yet |
-| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | No — infrastructure created by task 1 of the [Baseline Editor plan](features/baseline-editor.plan.md) |
+| Whole app | Manual smoke: open the app, create a diagram via drag-and-drop, edit the text, refresh to confirm autosave | Open `index.html` (or any static server) in a modern browser | No — manual sweep pending (task 19 of the [Baseline Editor plan](features/baseline-editor.plan.md)) |
+| Text ↔ canvas sync | Bidirectional: canvas edits appear in the text tab; text edits re-render the canvas; invalid text shows the error banner and keeps the last good diagram | Manual browser check of both directions | No — covered by `main.test.js` unit tests; manual check pending (task 19) |
+| Unit tests (all areas) | Full unit suite over the `src/` modules | `npm test` | Yes — 21 files, 328 tests, all green (2026-11-29) |
 | Syntax / lint | None yet — a linter would be another dev-only tool; open | — | Open |
 
 ## Security and privacy practices

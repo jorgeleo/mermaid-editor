@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. The repository has no implementation yet; this document describes the intended design of the first version. Decisions marked *Proposed* need confirmation.
+Implemented (Part 1 — the baseline editor). The repository contains the working shell, model, persistence, mermaid integration, views, and the 6 structured-type adapters (flowchart, sequence, class, state, ER, GitGraph); the remaining 26 types render read-only on the canvas via the registry's interactivity rule. The decisions marked *Accepted* below are confirmed; the open question for the overlay geometry below remains open.
 
 ## System overview
 

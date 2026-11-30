@@ -31,7 +31,10 @@ export function createPalette({ host, items }) {
       chip.textContent = item.label;
       chip.addEventListener("dragstart", (event) => {
         if (!event.dataTransfer) return;
-        event.dataTransfer.setData(OP_MIME, JSON.stringify({ op: item.op }));
+        // The serialized op carries the adapter's operation kind (e.g. the
+        // GitGraph `kind`) so the drop handler can dispatch the right thing.
+        // For palette items without a kind, JSON.stringify drops the key.
+        event.dataTransfer.setData(OP_MIME, JSON.stringify({ op: item.op, kind: item.kind }));
         event.dataTransfer.setData("text/plain", item.label);
       });
       host.append(chip);
