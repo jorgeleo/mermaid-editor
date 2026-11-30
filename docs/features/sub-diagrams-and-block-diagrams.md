@@ -1,0 +1,86 @@
+# Sub-diagrams and Block Diagrams
+
+- Status: Approved (2026-11-29)
+- Owner: —
+
+## Goal
+
+Give the baseline editor two related capabilities and the workflow around them:
+
+1. **Block diagrams as a Part-1-like interactive type** (useful for defining layouts). The pinned mermaid 12.3.0 already ships `block` in its 32-type list; this feature promotes it from render-only to the same interactive treatment as flowchart, sequence, class, state, ER, and GitGraph.
+2. **Sub-diagrams in every supported diagram.** A parent diagram can contain a named sub-diagram — represented by a square "Sub-diagram" symbol — and the user can navigate into the sub-diagram to view and edit it, then write the whole thing out as a single markdown file (parent plus every embedded sub-diagram, linked together) and bring it back in.
+
+Intended outcome: a user opens the app, picks the diagram type, builds a diagram by dragging and property editing, embeds named sub-diagrams inside it, and exports/imports the result as markdown — all without leaving the page.
+
+## Behavior and scope
+
+In scope:
+
+- **Block diagram as an interactive type** (promoted in the same document as the sub-diagram feature). The palette gains block/section elements; `add`, `rename/edit`, and `remove` for blocks plus `add` for sections is the proposed Part-1-like scope. The exact per-type mapping (what a block, a section, and a sub-block are expressed as in the mermaid text) is defined in the implementation plan. *(Confirmed: interactive Part-1-like; the exact ops list is defined in the plan — default: add/rename/remove blocks + add sections.)*
+- **Sub-diagram support in every supported diagram** — the 6 Part 1 types plus Block (the new 7th). Sub-diagrams are named diagrams; the parent references them via a comment line in the mermaid text (`%% sub-diagram: "<name>"` — [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted). *(Confirmed.)*
+- **The Sub-diagram symbol** — every supported diagram gets a draggable "Sub-diagram" palette item; dropping it adds the reference line to the text and a square symbol (titled "Sub-diagram") to the canvas. Clicking the symbol prompts for the name of the sub-diagram; the name is looked up; if it does not exist, the user is offered the chance to create it. *(Confirmed.)*
+- **Displaying the sub-diagram** — once a symbol has a name, clicking it in the canvas opens the sub-diagram in an inner view: the same editor with the sub-diagram loaded (its own palette, properties, canvas, text), with a back-to-parent affordance. *(Confirmed — full editor + back.)*
+- **Export** — one markdown document per current/open diagram: the parent's mermaid block plus, recursively, every descendant sub-diagram's block, each linked to its own section via a markdown heading anchor (e.g. `## Sub-diagram: <name>`) in the same file. The export is shown in a modal and can be copied to the clipboard (no file download). *(Confirmed: single document with per-sub-diagram links, copy-only.)*
+- **Import** — an `.md` file with one or more diagrams; each diagram is a heading followed by a ` ```mermaid ` fence; the heading is the diagram's name; each parsed diagram becomes a named library entry (1 diagram per name). Existing names require confirmation before overwrite (same rule as save). *(Confirmed.)*
+- **Top toolbar** — `New`, `Save`, `Import`, `Export` buttons (no other top-level chrome). `New` starts a fresh empty diagram of the current type; `Save` saves the current diagram to the library. The library becomes a modal/panel launched from the toolbar area — the current bottom-right library panel is replaced. *(Confirmed.)*
+- **Right-hand sidebar** — the palette and the properties panel move to a right-hand side bar; the main editing area (canvas / text tab) lives on the left. *(Confirmed.)*
+- **Block diagram scope change** — the `block` type moves from render-only (deferred list) to interactive, in the same way the existing types are interactive. All other deferred types (pie, gantt, mindmap, …) stay read-only. *(Confirmed.)*
+
+Out of scope:
+
+- Interactive editing of the 26 remaining deferred types — unchanged.
+- Repositioning of elements — still out of scope (mermaid owns layout).
+- Undo/redo — still open at project level.
+- Image export (PNG/SVG) — still open at project level.
+- Multiple diagrams open simultaneously in the same tab — one diagram at a time (library is storage, not a workspace); sub-diagrams are navigated to through the inner view.
+- Renaming a sub-diagram from the parent's reference — the reference line in the parent is the link; the inner-view editor owns the sub-diagram's content. *(Assumption — see Open questions.)*
+- The legacy library UI outside the modal/flow (it is replaced by the toolbar-driven flow).
+
+Rules, workflow, and important edge cases:
+
+- The sub-diagram reference is a mermaid comment line, never a standalone statement — it renders as nothing and round-trips through every adapter and every export path. *(Confirmed — this resolves the Conflict discussed in drafting; see [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md).)*
+- The text tab remains the canonical source of truth ([ADR-0001](../decisions/ADR-0001-mermaid-text-is-canonical.md)): dropping the "Sub-diagram" symbol adds the reference line to the text; deleting the line removes the symbol; editing the line in the text tab updates the symbol.
+- Navigating into a sub-diagram keeps the parent as a navigation state, not a separate document — back returns to it. The parent's draft keeps the reference line; the sub-diagram itself is autosaved as its own draft when edited in the inner view.
+- A sub-diagram whose name resolves to nothing in the library: the click opens the name prompt; the offer to create is `new empty diagram of the same type as the parent`, saved to the library on first save.
+- A self-referential diagram (a diagram that (transitively) embeds itself) — export and rendering treat the cycle by visited-set, never by infinite recursion; the cycle is surfaced as a warning, not silently exported. *(Proposed.)*
+- Import: a fence with no heading is skipped with a warning; a fence with malformed mermaid is imported as unsaved draft text with the same validation behavior the text tab shows.
+- Export with a sub-diagram missing from the library: the parent's block still exports; the missing link is surfaced (warning in the file, e.g. a note under the link) instead of blocking the export. *(Proposed.)*
+- Export presentation: the markdown is shown in a modal and copied to the clipboard (no file name, no download). *(Confirmed 2026-11-29.)*
+- Overwrite on import and save: the same confirm flow (confirmation before overwriting an existing name).
+- Adding/removing the Sub-diagram symbol never removes the diagram content. Removing the symbol (via a delete gesture or by removing the line in the text tab) removes the reference line.
+
+## Acceptance criteria
+
+- [ ] `block` appears in the type selector as an interactive type (6 Part 1 types + Block = 7); the other 26 types remain read-only.
+- [ ] A block diagram can be built in the editor: palette drop for a block adds a block to the render and the text; rename/edit a block updates the text and the render live; remove a block removes it from both; add a section creates a section; all of it holds for Block (and, unchanged, for the 6 Part 1 types).
+- [ ] Every supported diagram type offers the "Sub-diagram" palette item; dropping it adds `%% sub-diagram: "<name>"` to the text and a square "Sub-diagram" symbol to the canvas.
+- [ ] Clicking the symbol prompts for the name (per [ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), the name is in the text); a missing name offers to create a new sub-diagram of the same type; the symbol can be removed.
+- [ ] Clicking a named symbol opens the sub-diagram in an inner view (full editor) with a back-to-parent control; edits persist and the draft round-trips.
+- [ ] The reference line round-trips byte-for-byte through every adapter (commit/branch-style tests per adapter, plus the export/import path).
+- [ ] Export produces a single markdown document (parent block + linked sub-diagram sections, recursive), shown in a modal and copyable to the clipboard, and the links resolve to the sub-diagram sections in the same file.
+- [ ] Import parses an `.md` file of 1+ diagrams (heading + mermaid fence per diagram) into 1 library diagram per name; existing names require confirmation before overwrite.
+- [ ] The top toolbar exposes `New`, `Save`, `Import`, `Export`; `New` starts an empty diagram; `Save` runs the save-with-confirm flow; `Import`/`Export` operate on the current diagram.
+- [ ] The palette and properties panel live in a right-hand sidebar; the main canvas is on the left; the canvas/text tabs remain.
+- [ ] Exporting a diagram whose sub-diagram is missing from the library still completes and marks the missing link.
+- [ ] An invalid/missing sub-diagram reference does not leave the canvas blank (it is a comment; the diagram still renders).
+
+## Constraints
+
+- Plain JavaScript, no build, no framework; runtime dependencies stay exactly mermaid 12.3.0 + CodeMirror 5.65.21 from CDN ([ADR-0002](../decisions/ADR-0002-text-editor-library.md), Accepted); any further dependency requires an ADR first.
+- Mermaid text is the canonical representation of the diagram ([ADR-0001](../decisions/ADR-0001-mermaid-text-is-canonical.md), Accepted); sub-diagram references are canonical text too ([ADR-0004](../decisions/ADR-0004-sub-diagram-references-are-canonical-text.md), Accepted).
+- The document model owns the text; views never serialize or mutate text directly (see [Architecture](../ARCHITECTURE.md)). The sub-diagram reference line is recognized by every adapter through the shared line core, not per-type branching.
+- One rendering path through the mermaid integration (the canvas is always the projection of the model text); invalid text keeps the last good diagram and shows the error banner.
+- Client-side only; no network use beyond the pinned libraries; no telemetry. Modern evergreen browsers.
+- Dev-only test tooling (vitest + happy-dom, [ADR-0003](../decisions/ADR-0003-dev-only-test-tooling.md), Accepted) — never shipped.
+- Mermaid pinned at 12.3.0 — the `block` type is part of the 32-type list (the same list as the deferred types) and is the only type being promoted in this feature.
+
+## Verification and delivery
+
+- Checks: unit suite (`npm test`) for the block-diagram adapter, the sub-diagram reference line, the export/import flow, and the shell/sidebar/toolbar changes; manual browser verification of the acceptance criteria (Chrome, Firefox, Safari) per the [Engineering](../ENGINEERING.md) verification table.
+- Data/configuration migration: none required — existing library diagrams are unaffected; the comment line is new and optional.
+- Rollout: static files to the hosting target (unchanged — target open at project level). Rollback: republish the previous static files.
+- Open questions: per-type ops mapping for block diagrams (defined in the plan); rename-propagation from the inner view to the parent's reference line; whether the library modal replaces the panel entirely or stays as a library button; the export file naming convention; how nested sub-diagrams should be presented in the export (one file vs. linked section lists).
+
+## Implementation plan
+
+[sub-diagrams-and-block-diagrams.plan.md](sub-diagrams-and-block-diagrams.plan.md)
