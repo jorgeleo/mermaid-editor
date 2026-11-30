@@ -16,6 +16,9 @@ import {
   joinLines,
   hasTrailingNewline,
   insertAfter,
+  attachDiagramLinks,
+  removeDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 // Bracket syntax, most specific opener first so `((` wins over `(`.
@@ -317,6 +320,7 @@ function parse(text) {
     }
   }
 
+  attachDiagramLinks(elements, entries);
   return { direction, nodes: [...nodes.values()], edges: [...edges.values()], elements };
 }
 
@@ -368,6 +372,9 @@ function uniquifyId(id, entries) {
  * @returns {string} the new text (the original, unchanged, when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const entries = parseLines(text, parseLine);
   let next = [...entries];
   let changed = false;
@@ -495,6 +502,7 @@ function apply(text, op) {
         }
         return entry;
       }).filter(Boolean);
+      next = removeDiagramLink(next, id);
       break;
     }
 
@@ -678,6 +686,7 @@ function properties(element) {
       kind: "select",
       options: Object.keys(SHAPES),
     },
+    { key: "Link", label: "Link", kind: "text" },
   ];
 }
 

@@ -411,7 +411,7 @@ html, body {
 }
 
 .property-rows__panel {
-  width: min(680px, 94vw);
+  width: min(900px, 94vw);
 }
 
 .property-rows__body {
@@ -421,18 +421,25 @@ html, body {
   max-height: 68vh;
 }
 
-.property-rows__table th:first-child,
-.property-rows__table td:first-child {
+.property-rows__table:not(.property-rows__table--columns) th:first-child,
+.property-rows__table:not(.property-rows__table--columns) td:first-child {
   width: 78%;
 }
 
-.property-rows__table th:last-child,
-.property-rows__table td:last-child {
+.property-rows__table:not(.property-rows__table--columns) th:last-child,
+.property-rows__table:not(.property-rows__table--columns) td:last-child {
   width: 22%;
   text-align: right;
 }
 
-.property-rows__table input {
+.property-rows__table--columns th:last-child,
+.property-rows__table--columns td:last-child {
+  width: 76px;
+  text-align: right;
+}
+
+.property-rows__table input,
+.property-rows__table select {
   width: 100%;
   min-width: 0;
   padding: 7px 8px;

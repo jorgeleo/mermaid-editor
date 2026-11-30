@@ -22,6 +22,9 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
+  attachDiagramLinks,
+  removeDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 const STAR = "[*]";
@@ -279,6 +282,7 @@ function parse(text) {
     }
   }
 
+  attachDiagramLinks(elements, entries);
   return {
     header: headerEntry?.header ?? null,
     direction: directionEntry?.direction ?? null,
@@ -340,6 +344,9 @@ function uniquifyStateId(id, entries) {
  * @returns {string} the new text (the original, unchanged, when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const entries = resolveEntries(parseLines(text, parseLine));
   let next = [...entries];
   let changed = false;
@@ -438,6 +445,7 @@ function apply(text, op) {
           return entry;
         })
         .filter((entry) => entry !== null);
+      next = removeDiagramLink(next, id);
       if (next.length !== before) changed = true;
       break;
     }
@@ -511,7 +519,10 @@ function properties(element) {
       { key: "arrow", label: "Arrow", kind: "select", options: [...ARROWS].sort() },
     ];
   }
-  return [{ key: "description", label: "Description", kind: "text" }];
+  return [
+    { key: "description", label: "Description", kind: "text" },
+    { key: "Link", label: "Link", kind: "text" },
+  ];
 }
 
 /**

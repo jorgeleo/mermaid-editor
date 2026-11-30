@@ -16,6 +16,9 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
+  attachDiagramLinks,
+  removeDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 // Relationship arrows, longest first so `--|>` wins over `--` in the regex.
@@ -251,6 +254,7 @@ function parse(text) {
     }
   }
 
+  attachDiagramLinks(elements, entries);
   return {
     header: headerEntry?.header ?? null,
     direction: directionEntry?.direction ?? null,
@@ -269,6 +273,9 @@ function parse(text) {
  * @returns {string} the new text (the original, unchanged, when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const entries = parseLines(text, parseLine);
   let next = [...entries];
   let changed = false;
@@ -375,6 +382,7 @@ function apply(text, op) {
           return entry;
         })
         .filter((entry) => entry !== null);
+      next = removeDiagramLink(next, id);
       changed = true;
       break;
     }
@@ -471,7 +479,10 @@ function properties(element) {
       { key: "arrow", label: "Arrow", kind: "select", options: [...ARROWS] },
     ];
   }
-  return [{ key: "members", label: "Members", kind: "rows", rowLabel: "Member" }];
+  return [
+    { key: "members", label: "Members", kind: "rows", rowLabel: "Member" },
+    { key: "Link", label: "Link", kind: "text" },
+  ];
 }
 
 /**

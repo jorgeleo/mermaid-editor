@@ -19,6 +19,9 @@ import {
   joinLines,
   hasTrailingNewline,
   insertAfter,
+  attachDiagramLinks,
+  removeDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 // Arrow tokens, longest first. A bare `-` is accepted only as a standalone
@@ -292,7 +295,7 @@ function assignIds(entries) {
   let counter = 0;
   return entries.map((entry) => {
     const recordCount =
-      entry.kind === "raw" || entry.kind === "blank" || entry.kind === "comment"
+      entry.kind === "raw"
         ? countRecords(entry.raw)
         : RECORD_KINDS.has(entry.kind)
           ? 1
@@ -371,6 +374,7 @@ function parse(text) {
       line: entry.index,
     }));
 
+  attachDiagramLinks([...participants.values()], entries);
   return {
     header: "sequenceDiagram",
     title: headerEntry?.title ?? null,
@@ -434,6 +438,9 @@ function serialize(entries, text) {
  * @returns {string} new text (the original when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const entries = assignIds(parseLines(text, parseLine));
   let next = entries;
   let changed = false;
@@ -549,6 +556,7 @@ function apply(text, op) {
         }
         return entry;
       }).filter((entry) => entry !== null);
+      next = removeDiagramLink(next, id);
       if (matched) changed = true;
       break;
     }
@@ -642,7 +650,10 @@ function properties(element) {
   if (element.kind === "note") {
     return [{ key: "text", label: "Text", kind: "text" }];
   }
-  return [{ key: "label", label: "Label", kind: "text" }];
+  return [
+    { key: "label", label: "Label", kind: "text" },
+    { key: "Link", label: "Link", kind: "text" },
+  ];
 }
 
 /**

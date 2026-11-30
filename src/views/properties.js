@@ -231,15 +231,41 @@ export function createPropertiesView({
     if (restoreFocus && focusTarget?.isConnected) focusTarget.focus();
   }
 
-  function appendRowsEditorRow(value, rowLabel, index) {
+  function appendRowsEditorRow(value, rowLabel, index, field) {
     const row = document.createElement("tr");
-    const valueCell = document.createElement("td");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.value = value;
-    input.dataset.role = "row-value";
-    input.setAttribute("aria-label", `${rowLabel} ${index + 1}`);
-    valueCell.append(input);
+    if (field.columns?.length) {
+      const rowValues = typeof value === "string"
+        ? field.parseRow?.(value) ?? {}
+        : value ?? {};
+      for (const column of field.columns) {
+        const cell = document.createElement("td");
+        const control = column.kind === "select"
+          ? document.createElement("select")
+          : document.createElement("input");
+        if (control.tagName === "INPUT") control.type = "text";
+        for (const option of column.options ?? []) {
+          const optionElement = document.createElement("option");
+          optionElement.value = String(option);
+          optionElement.textContent = String(option) || "—";
+          control.append(optionElement);
+        }
+        control.value = String(rowValues[column.key] ?? "");
+        control.dataset.role = "row-column";
+        control.dataset.column = column.key;
+        control.setAttribute("aria-label", column.label + " " + (index + 1));
+        cell.append(control);
+        row.append(cell);
+      }
+    } else {
+      const valueCell = document.createElement("td");
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = value;
+      input.dataset.role = "row-value";
+      input.setAttribute("aria-label", rowLabel + " " + (index + 1));
+      valueCell.append(input);
+      row.append(valueCell);
+    }
 
     const actionCell = document.createElement("td");
     const deleteButton = document.createElement("button");
@@ -251,36 +277,57 @@ export function createPropertiesView({
     deleteButton.addEventListener("click", () => {
       row.remove();
       [...rowsBody.querySelectorAll("tr")].forEach((remainingRow, rowIndex) => {
-        remainingRow.querySelector('[data-role="row-value"]')
-          ?.setAttribute("aria-label", `${rowLabel} ${rowIndex + 1}`);
+        remainingRow.querySelectorAll('[data-role="row-value"], [data-role="row-column"]')
+          .forEach((input) => {
+            const column = field.columns?.find((candidate) => candidate.key === input.dataset.column);
+            input.setAttribute(
+              "aria-label",
+              (column?.label ?? rowLabel) + " " + (rowIndex + 1)
+            );
+          });
         remainingRow.querySelector('[data-role="delete-row"]')
-          ?.setAttribute("aria-label", `Delete ${rowLabel.toLowerCase()} ${rowIndex + 1}`);
+          ?.setAttribute("aria-label", "Delete " + rowLabel.toLowerCase() + " " + (rowIndex + 1));
       });
     });
     actionCell.append(deleteButton);
-    row.append(valueCell, actionCell);
+    row.append(actionCell);
     rowsBody.append(row);
-    return input;
+    return row.querySelector('[data-role="row-value"], [data-role="row-column"]');
   }
 
   function openRowsEditor(button, field, rawValue) {
     const rowLabel = field.rowLabel ?? field.label.replace(/s$/, "");
-    const values = Array.isArray(rawValue)
-      ? rawValue.map((value) => String(value ?? ""))
+    const rawValues = Array.isArray(rawValue)
+      ? rawValue
       : rawValue == null || String(rawValue) === ""
         ? []
         : String(rawValue).split("\n");
+    const values = field.columns?.length
+      ? rawValues.map((value) => typeof value === "string" ? field.parseRow?.(value) ?? {} : value)
+      : rawValues.map((value) => String(value ?? ""));
     activeRowsEditor = { id: element.id, key: field.key, rowLabel };
     activeEditButton = button;
     rowsTitle.textContent = field.label;
     rowsPanel.setAttribute("aria-labelledby", rowsTitle.id);
     rowsLabelHead.textContent = rowLabel;
+    rowsLabelHead.hidden = Boolean(field.columns?.length);
+    rowsHeadLine.querySelectorAll(".property-rows__column-head").forEach((head) => head.remove());
+    for (const column of field.columns ?? []) {
+      const head = document.createElement("th");
+      head.scope = "col";
+      head.className = "property-rows__column-head";
+      head.textContent = column.label;
+      rowsHeadLine.insertBefore(head, rowsActionHead);
+    }
+    rowsTable.classList.toggle("property-rows__table--columns", Boolean(field.columns?.length));
     addRowButton.textContent = `Add ${rowLabel.toLowerCase()}`;
     rowsBody.replaceChildren();
-    values.forEach((value, index) => appendRowsEditorRow(value, rowLabel, index));
+    values.forEach((value, index) => appendRowsEditorRow(value, rowLabel, index, field));
     rowsDialog.classList.remove("hidden");
     rowsDialog.setAttribute("aria-hidden", "false");
-    (rowsBody.querySelector('[data-role="row-value"]') ?? addRowButton).focus();
+    (rowsBody.querySelector('[data-role="row-column"]') ??
+      rowsBody.querySelector('[data-role="row-value"]') ??
+      addRowButton).focus();
   }
 
   function updateRowsEditButton(button, field, values) {
@@ -292,7 +339,13 @@ export function createPropertiesView({
 
   addRowButton.addEventListener("click", () => {
     if (!activeRowsEditor) return;
-    const input = appendRowsEditorRow("", activeRowsEditor.rowLabel, rowsBody.children.length);
+    const field = schema.find((candidate) => candidate.key === activeRowsEditor.key);
+    const input = appendRowsEditorRow(
+      field?.columns?.length ? {} : "",
+      activeRowsEditor.rowLabel,
+      rowsBody.children.length,
+      field ?? {}
+    );
     input.focus();
   });
   const cancelRowsEdit = () => hideRowsDialog(true);
@@ -305,10 +358,22 @@ export function createPropertiesView({
   saveRowsButton.addEventListener("click", () => {
     if (!activeRowsEditor) return;
     const { id, key } = activeRowsEditor;
-    const value = [...rowsBody.querySelectorAll('[data-role="row-value"]')]
-      .map((input) => input.value.trim())
-      .filter(Boolean);
     const field = schema.find((candidate) => candidate.key === key);
+    const value = field?.columns?.length
+      ? [...rowsBody.querySelectorAll("tr")]
+        .map((row) => {
+          const rowValue = Object.fromEntries(
+            [...row.querySelectorAll('[data-role="row-column"]')]
+              .map((input) => [input.dataset.column, input.value.trim()])
+          );
+          return field.formatRow?.(rowValue) ?? rowValue;
+        })
+        .filter((rowValue) => typeof rowValue === "string"
+          ? rowValue.trim()
+          : Object.values(rowValue).some(Boolean))
+      : [...rowsBody.querySelectorAll('[data-role="row-value"]')]
+        .map((input) => input.value.trim())
+        .filter(Boolean);
     const editButton = activeEditButton;
     if (element?.id === id) element[key] = value;
     hideRowsDialog(true);
@@ -367,6 +432,7 @@ export function createPropertiesView({
         rawValue != null ? (Array.isArray(rawValue) ? rawValue.join("\n") : String(rawValue)) : "";
 
       let control;
+      let suggestions = null;
       if (field.kind === "rows") {
         control = document.createElement("button");
         control.type = "button";
@@ -392,6 +458,16 @@ export function createPropertiesView({
       } else {
         control = document.createElement("input");
         control.value = initial;
+        if (field.kind === "text" && field.options?.length) {
+          suggestions = document.createElement("datalist");
+          suggestions.id = controlId + "-options";
+          for (const option of field.options) {
+            const optionElement = document.createElement("option");
+            optionElement.value = String(option);
+            suggestions.append(optionElement);
+          }
+          control.setAttribute("list", suggestions.id);
+        }
       }
       control.dataset.key = field.key;
       control.id = controlId;
@@ -407,6 +483,7 @@ export function createPropertiesView({
         });
       }
       valueCell.append(control);
+      if (suggestions) valueCell.append(suggestions);
       row.append(labelCell, valueCell);
       body.append(row);
     }

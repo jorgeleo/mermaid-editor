@@ -223,6 +223,12 @@ export function createApp({
     const caps = capabilities(currentType);
     const adapter = getAdapter(currentType);
     const schema = element && adapter ? (adapter.properties(element) ?? []) : [];
+    const linkField = schema.find((field) => field.key === "Link");
+    if (linkField) {
+      linkField.options = (persistence.list?.() ?? [])
+        .map((entry) => String(entry.name ?? ""))
+        .filter((name) => name && name !== document.name);
+    }
     properties.setSelection(element, schema);
     if (element && caps.interactive) canvas.canvas.focus();
   }

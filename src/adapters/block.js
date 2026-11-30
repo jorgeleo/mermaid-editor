@@ -18,6 +18,10 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
+  attachDiagramLinks,
+  removeDiagramLink,
+  renameDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 // Shape brackets, most specific opener first so `(((` wins over `((`.
@@ -258,6 +262,7 @@ function parse(text) {
   // Source order by line.
   elements.sort((a, b) => a.line - b.line);
 
+  attachDiagramLinks(elements, entries);
   return {
     header: headerEntry ? "block-beta" : null,
     columns: columnsEntry?.columns ?? null,
@@ -333,6 +338,9 @@ function uniquify(id, entries) {
  * @returns {string} the new text (the original, unchanged, when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const { entries: rawEntries, regions } = resolveEntries(parseLines(text, parseLine));
   const entries = rawEntries;
   let next = [...entries];
@@ -410,6 +418,7 @@ function apply(text, op) {
           (entry) =>
             !(entry.kind === "edge" && (entry.from === id || entry.to === id)),
         );
+        next = removeDiagramLink(next, id);
         if (next.length !== before) changed = true;
         break;
       }
@@ -420,6 +429,7 @@ function apply(text, op) {
         if (entry.kind === "edge" && (entry.from === id || entry.to === id)) return false;
         return true;
       });
+      next = removeDiagramLink(next, id);
       if (next.length !== before) changed = true;
       break;
     }
@@ -450,6 +460,7 @@ function apply(text, op) {
           }
           return entry;
         });
+        next = renameDiagramLink(next, id, newId);
         changed = true;
         break;
       }
@@ -486,6 +497,7 @@ function apply(text, op) {
           }
           return entry;
         });
+        next = renameDiagramLink(next, id, newId);
         changed = true;
         break;
       }
@@ -545,12 +557,16 @@ function palette() {
 function properties(element) {
   if (!element) return [];
   if (element.kind === "section") {
-    return [{ key: "id", label: "ID", kind: "text" }];
+    return [
+      { key: "id", label: "ID", kind: "text" },
+      { key: "Link", label: "Link", kind: "text" },
+    ];
   }
   if (element.kind === "block") {
     return [
       { key: "id", label: "ID", kind: "text" },
       { key: "label", label: "Label", kind: "text" },
+      { key: "Link", label: "Link", kind: "text" },
     ];
   }
   return [];

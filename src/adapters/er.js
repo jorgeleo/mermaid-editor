@@ -35,6 +35,9 @@ import {
   parseLines,
   joinLines,
   hasTrailingNewline,
+  attachDiagramLinks,
+  removeDiagramLink,
+  setDiagramLink,
 } from "./line.js";
 
 // An entity name: identifier characters, optionally dotted. The real lexer
@@ -298,6 +301,7 @@ function parse(text) {
     }
   }
 
+  attachDiagramLinks(elements, entries);
   return {
     header: headerEntry?.header ?? null,
     direction: directionEntry?.direction ?? null,
@@ -316,6 +320,9 @@ function parse(text) {
  * @returns {string} the new text (the original, unchanged, when the op is a no-op)
  */
 function apply(text, op) {
+  if (op.op === "setProperty" && op.key === "Link") {
+    return setDiagramLink(text, parseLine, render, op.id, op.value);
+  }
   const entries = parseLines(text, parseLine);
   let next = [...entries];
   let changed = false;
@@ -431,6 +438,7 @@ function apply(text, op) {
           return entry;
         })
         .filter((entry) => entry !== null);
+      next = removeDiagramLink(next, id);
       changed = true;
       break;
     }
@@ -522,6 +530,46 @@ function palette() {
   ];
 }
 
+/** Split an ER attribute into the Mermaid type, name, key, and comment columns. */
+function parseAttributeRow(value) {
+  const tokens = String(value ?? "").match(/"(?:\\.|[^"\\])*"|\S+/g) ?? [];
+  const row = {
+    type: tokens[0] ?? "",
+    name: tokens[1] ?? "",
+    key: "",
+    comment: "",
+  };
+  let commentIndex = 2;
+  if (/^(PK|FK|UK)$/i.test(tokens[commentIndex] ?? "")) {
+    row.key = tokens[commentIndex].toUpperCase();
+    commentIndex++;
+  }
+  const commentToken = tokens.slice(commentIndex).join(" ");
+  if (commentToken.startsWith('"') && commentToken.endsWith('"')) {
+    try {
+      row.comment = JSON.parse(commentToken);
+    } catch {
+      row.comment = commentToken.slice(1, -1);
+    }
+  } else {
+    row.comment = commentToken;
+  }
+  return row;
+}
+
+/** Serialize the structured attribute columns as one valid Mermaid attribute line. */
+function formatAttributeRow(row) {
+  const type = String(row.type ?? "").trim();
+  const name = String(row.name ?? "").trim();
+  if (!type || !name) return "";
+  const parts = [type, name];
+  const key = String(row.key ?? "").toUpperCase();
+  if (["PK", "FK", "UK"].includes(key)) parts.push(key);
+  const comment = String(row.comment ?? "").trim();
+  if (comment) parts.push(JSON.stringify(comment));
+  return parts.join(" ");
+}
+
 /**
  * Property schema for a selected element.
  * @param {{ id: string, kind: "entity" | "relationship" } | null} element
@@ -536,7 +584,23 @@ function properties(element) {
       { key: "cardB", label: "Cardinality (right)", kind: "select", options: [...CARDINALITIES] },
     ];
   }
-  return [{ key: "attributes", label: "Attributes", kind: "rows", rowLabel: "Attribute" }];
+  return [
+    {
+      key: "attributes",
+      label: "Attributes",
+      kind: "rows",
+      rowLabel: "Attribute",
+      columns: [
+        { key: "type", label: "Type" },
+        { key: "name", label: "Name" },
+        { key: "key", label: "Key", kind: "select", options: ["", "PK", "FK", "UK"] },
+        { key: "comment", label: "Comment" },
+      ],
+      parseRow: parseAttributeRow,
+      formatRow: formatAttributeRow,
+    },
+    { key: "Link", label: "Link", kind: "text" },
+  ];
 }
 
 /**

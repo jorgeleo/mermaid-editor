@@ -125,3 +125,77 @@ export function insertAfter(entries, index, entry) {
 export function removeEntries(entries, predicate) {
   return entries.filter((entry) => !predicate(entry));
 }
+
+// Editor-owned node links live in Mermaid comments so they stay in the
+// canonical text and survive refreshes without changing rendered output.
+const DIAGRAM_LINK_PREFIX = "%% mermaid-sketcher-link:";
+
+/** Read an editor link comment, returning null for ordinary or malformed comments. */
+function parseDiagramLinkComment(entry) {
+  if (entry?.kind !== "comment" || !entry.trimmed.startsWith(DIAGRAM_LINK_PREFIX)) return null;
+  try {
+    const value = JSON.parse(entry.trimmed.slice(DIAGRAM_LINK_PREFIX.length).trim());
+    if (typeof value?.id !== "string" || typeof value?.name !== "string") return null;
+    return { id: value.id, name: value.name };
+  } catch {
+    return null;
+  }
+}
+
+/** Attach any saved diagram links to matching parsed elements in place. */
+export function attachDiagramLinks(elements, entries) {
+  const links = new Map();
+  for (const entry of entries) {
+    const link = parseDiagramLinkComment(entry);
+    if (link) links.set(link.id, link.name);
+  }
+  for (const element of elements) {
+    if (links.has(String(element.id))) element.Link = links.get(String(element.id));
+  }
+  return elements;
+}
+
+/** Rename link metadata after an adapter renames a node id. */
+export function renameDiagramLink(entries, oldId, newId) {
+  return entries.map((entry) => {
+    const link = parseDiagramLinkComment(entry);
+    if (!link || link.id !== String(oldId)) return entry;
+    const raw = DIAGRAM_LINK_PREFIX + " " + JSON.stringify({ id: String(newId), name: link.name });
+    return { ...entry, raw, trimmed: raw.trim() };
+  });
+}
+
+/** Remove link metadata when its node is removed. */
+export function removeDiagramLink(entries, id) {
+  const nodeId = String(id);
+  return entries.filter((entry) => parseDiagramLinkComment(entry)?.id !== nodeId);
+}
+
+/**
+ * Set or clear one node's saved diagram name while preserving all other text.
+ * The adapter renderer is only used for recognized lines; comments pass through.
+ */
+export function setDiagramLink(text, parseLine, render, id, value) {
+  const nodeId = String(id ?? "");
+  if (!nodeId) return text;
+  const entries = parseLines(text, parseLine);
+  const existing = entries.filter((entry) => parseDiagramLinkComment(entry)?.id === nodeId);
+  const name = String(value ?? "").trim();
+  if (!name && existing.length === 0) return text;
+
+  const next = entries.filter((entry) => parseDiagramLinkComment(entry)?.id !== nodeId);
+  if (name) {
+    const raw = DIAGRAM_LINK_PREFIX + " " + JSON.stringify({ id: nodeId, name });
+    next.push({
+      index: next.length,
+      raw,
+      trimmed: raw,
+      indent: 0,
+      blank: false,
+      kind: "comment",
+    });
+  }
+
+  const joined = joinLines(next, render);
+  return hasTrailingNewline(text) ? joined + "\n" : joined;
+}
